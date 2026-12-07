@@ -1,7 +1,7 @@
 name: ai_closet_app
 description: AI Closet MVP client
 publish_to: "none"
-version: 0.1.0+1
+version: 0.1.0+3
 
 environment:
   sdk: ">=3.5.0 <4.0.0"

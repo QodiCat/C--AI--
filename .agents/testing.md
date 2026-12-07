@@ -98,3 +98,8 @@ python3 tools/update_backend.py --dry-run 通过，未连接服务器。无 Go/D
 
 - 在 app/ 执行 `flutter build apk --release --no-pub --build-number=2` 成功，交付 `app/build/installers/ai-closet-0.1.0+2-server.apk`，包内 API 为 `http://115.25.46.248:3000`。
 - apksigner 校验通过，沿用旧服务器测试包的 debug 签名；aapt 确认包名 `com.example.ai_closet_app`、版本 `0.1.0+2`。未安装到手机或验证服务器联通。
+
+## 2026-12-07 Android 版本管理验证
+
+- `bash tools/build_apk.sh` 使用 app/pubspec.yaml 生成 `app/build/installers/ai-closet-0.1.0+3-server.apk`。aapt、apksigner 和包内配置确认版本 0.1.0、构建号 3、与 +2 相同的包名及 debug 签名、API 地址 http://115.25.46.248:3000。
+- 重复构建被拒绝且产物哈希未变；隔离目录验证回退构建号和无效版本格式被拒绝。结构与差异检查通过。未安装到手机或测试远端服务，业务代码未变。

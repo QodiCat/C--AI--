@@ -64,14 +64,7 @@ curl --noproxy '*' --max-time 10 --fail http://127.0.0.1:3000/health
 
 ## 安卓更新
 
-仅接口兼容的后端修改可直接使用上述命令。客户端 UI/逻辑或不兼容接口变化还需更新 APK；递增 app/pubspec.yaml 版本号，并沿用同一包名/签名。
-
-```bash
-cd app
-flutter build apk --release --no-pub
-```
-
-APK 位于 app/build/app/outputs/flutter-apk/app-release.apk。本地构建配置的 API 地址为 http://115.25.46.248:3000；HTTP 为安装测试配置，正式公网服务应配置 HTTPS 并按新绝对接口地址重建 APK。Android 生成平台后在仓库根运行 python3 tools/configure_location.py，检查 INTERNET 与前台定位权限。
+仅接口兼容的后端修改可直接使用上述命令。客户端变更按本页“构建、检查并安装 APK”发布，沿用同一包名和签名。本地构建配置的 API 地址为 http://115.25.46.248:3000；HTTP 为安装测试配置，正式公网服务应配置 HTTPS 并按新绝对接口地址重建 APK。Android 生成平台后在仓库根运行 python3 tools/configure_location.py，检查 INTERNET 与前台定位权限。
 
 ## 本次验证范围
 
@@ -320,39 +313,30 @@ signingConfig = signingConfigs.getByName("release")
 
 ### F. 构建、检查并安装 APK
 
-编辑 `app/pubspec.yaml`，本轮可把 `version: 0.1.0+1` 改成 `version: 0.2.0+2`；若已经发布过更高版本，以已发布最高值为准继续递增 `+` 后的构建号。
+Android 版本只在 `app/pubspec.yaml` 的 `version` 字段维护。以 `0.1.0+3` 为例，`0.1.0` 是手机显示的版本，`3` 是 Android 用来判断更新顺序的构建号。每次对外交付前，将构建号提高到超过所有已发包的值，包括其它机器发出的包，再把版本变更提交到 Git。可以只递增构建号；更改显示版本时也要递增构建号。发布脚本直接读取该字段，避免通过命令行单独覆盖版本。
 
-在本机 app 目录依次运行：
+本机依赖就绪后，从项目根目录执行：
 
 ```bash
-cd /home/qodicat/C--AI--/app
-flutter pub get
-flutter analyze --no-pub
-flutter test --no-pub
-flutter build apk --release --no-pub
+(cd app && flutter analyze --no-pub && flutter test --no-pub)
+bash tools/build_apk.sh
 ```
 
-任何一步失败先修正，不继续发包。首次调整签名若遇到缓存问题，可先 `flutter clean`，再重新 `flutter pub get` 和上述检查/构建；普通更新不必每次 clean。
-
-通用 APK 的完整路径：
-
-```text
-/home/qodicat/C--AI--/app/build/app/outputs/flutter-apk/app-release.apk
-```
+脚本将通用安装包保存为 `app/build/installers/ai-closet-<版本>+<构建号>-server.apk` 并打印实际路径。目录中已有相同或更高构建号的命名产物时，脚本会拒绝构建；旧安装包可继续留作历史记录。Flutter 的 `app-release.apk` 是本次编译的中间交付路径，每次编译都可能覆盖，发包时请使用带版本的文件。
 
 把这个 APK 传到手机，用系统文件管理器打开，按系统提示允许该来源安装。也可启用 USB 调试，在有权限访问手机的电脑上执行：
 
 ```bash
 adb devices
-adb install -r app/build/app/outputs/flutter-apk/app-release.apk
+adb install -r app/build/installers/ai-closet-0.1.0+3-server.apk
 ```
 
-adb install 命令在项目根运行；WSL 未连接 USB 手机时可在 Windows 上用 adb 并使用 Windows 可访问的 APK 路径。`-r` 仍要求签名/包名兼容，不能解决签名冲突。
+adb install 命令在项目根运行，示例文件名替换为脚本实际输出；WSL 未连接 USB 手机时可在 Windows 上用 adb 并使用 Windows 可访问的 APK 路径。`-r` 仍要求签名/包名兼容，不能解决签名冲突。
 
 在 Android SDK build-tools 目录找到 apksigner，可执行以下只读校验，路径以本机实际目录为准：
 
 ```bash
-apksigner verify --verbose --print-certs app/build/app/outputs/flutter-apk/app-release.apk
+apksigner verify --verbose --print-certs app/build/installers/ai-closet-0.1.0+3-server.apk
 ```
 
 该命令假定 apksigner 已加入 PATH，且在项目根运行。核对签名证书指纹与自己的发布密钥一致；仅看到验证通过，不能证明用了正确发布密钥。
