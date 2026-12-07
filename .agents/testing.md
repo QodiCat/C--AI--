@@ -93,3 +93,8 @@ python3 tools/update_backend.py --dry-run 通过，未连接服务器。无 Go/D
 - 核对后端上传/编译/重启脚本、配置示例、GORM AutoMigrate，以及当前本机 Android Manifest、Gradle debug 签名、pubspec 版本与客户端配置读取方式；同步 docs/DEPLOYMENT.md、产品与工程索引和 TODO.md。
 - `python3 tools/update_backend.py --config deploy/backend.example.json --dry-run` 通过，不连接服务器；结构检查及 git diff --check 通过，AGENTS.md 45 行。
 - 仅文档变化，无业务代码测试重跑；Android 发布/签名、网络安全及 pg_dump 用法对照官方文档。教程中的正式签名片段未实际应用/编译；未连接服务器、迁移或备份真实数据库、修改私密配置、生成密钥、构建/安装新 APK 或进行手机验收。
+
+## 2026-12-07 新服务器地址 APK
+
+- 在 app/ 执行 `flutter build apk --release --no-pub --build-number=2` 成功，交付 `app/build/installers/ai-closet-0.1.0+2-server.apk`，包内 API 为 `http://115.25.46.248:3000`。
+- apksigner 校验通过，沿用旧服务器测试包的 debug 签名；aapt 确认包名 `com.example.ai_closet_app`、版本 `0.1.0+2`。未安装到手机或验证服务器联通。
