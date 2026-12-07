@@ -103,3 +103,8 @@ python3 tools/update_backend.py --dry-run 通过，未连接服务器。无 Go/D
 
 - `bash tools/build_apk.sh` 使用 app/pubspec.yaml 生成 `app/build/installers/ai-closet-0.1.0+3-server.apk`。aapt、apksigner 和包内配置确认版本 0.1.0、构建号 3、与 +2 相同的包名及 debug 签名、API 地址 http://115.25.46.248:3000。
 - 重复构建被拒绝且产物哈希未变；隔离目录验证回退构建号和无效版本格式被拒绝。结构与差异检查通过。未安装到手机或测试远端服务，业务代码未变。
+
+## 2026-12-07 手机端衣物图片缓存
+
+- Flutter analyze 无问题，Flutter test 40 项通过。新增缓存用例覆盖合并并发下载、缓存实例重建后读盘、容量回收以及下载失败后重试。首次测试受到本机 WebSocket 代理干扰，仅对重试命令去掉代理后通过。
+- Web release 和 Android release 构建通过。交付 `app/build/installers/ai-closet-0.1.0+4-server.apk`，已核对构建号 4、与 +3 相同的 debug 签名及包内 API 地址 http://115.25.46.248:3000。未执行真机滚动、真实 OSS 或服务器验收。

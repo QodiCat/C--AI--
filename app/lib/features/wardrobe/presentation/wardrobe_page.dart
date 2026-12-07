@@ -55,18 +55,15 @@ class _WardrobePageState extends State<WardrobePage> {
       for (final row in rows) {
         if (row["managementStatus"] == "discarded") continue;
         itemCustomTags(row["customTags"]);
-        final uri = (row["cutoutImageUrl"] as String?)?.isNotEmpty == true
-            ? row["cutoutImageUrl"] as String
-            : row["originalImageUrl"] as String;
-        final imageUrl = await repository.resolveImage(uri);
+        final data = Map<String, dynamic>.from(row as Map);
         loaded.add(WardrobeItem(
             row["name"] as String,
             row["categoryLevel1"] as String,
             row["primaryColor"] as String,
             Icons.checkroom,
             const Color(0xFFE9DED0),
-            imageUrl: imageUrl,
-            data: Map<String, dynamic>.from(row as Map)));
+            imageUri: WardrobeItem.preferredImageUri(data),
+            data: data));
       }
       if (mounted) {
         setState(() {
@@ -209,6 +206,7 @@ class _WardrobePageState extends State<WardrobePage> {
                   delegate: SliverChildBuilderDelegate(
                       (context, i) => WardrobeCard(
                           compact: columns > 2,
+                          repository: repository,
                           item: visibleItems[i],
                           onTap: () async {
                             await Navigator.push(

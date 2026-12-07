@@ -1,13 +1,17 @@
 import "package:flutter/material.dart";
+import "../data/wardrobe_repository.dart";
 import "../models/wardrobe_item.dart";
+import "wardrobe_image.dart";
 
 class WardrobeCard extends StatelessWidget {
   const WardrobeCard(
       {super.key,
       required this.item,
+      required this.repository,
       required this.onTap,
       this.compact = false});
   final WardrobeItem item;
+  final WardrobeRepository repository;
   final bool compact;
   final VoidCallback onTap;
   @override
@@ -23,11 +27,9 @@ class WardrobeCard extends StatelessWidget {
                 child: Container(
                     width: double.infinity,
                     color: item.tint.withValues(alpha: .68),
-                    child: item.imageUrl != null
-                        ? Image.network(item.imageUrl!,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) =>
-                                const Icon(Icons.broken_image_outlined))
+                    child: item.imageUri != null
+                        ? WardrobeImage(
+                            uri: item.imageUri!, repository: repository)
                         : item.image != null
                             ? Image.memory(item.image!, fit: BoxFit.cover)
                             : Icon(item.icon,

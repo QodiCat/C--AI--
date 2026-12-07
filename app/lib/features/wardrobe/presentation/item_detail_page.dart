@@ -6,6 +6,7 @@ import "../data/wardrobe_repository.dart";
 import "dart:convert";
 import "../models/wardrobe_item.dart";
 import "item_editor_page.dart";
+import "wardrobe_image.dart";
 
 class ItemDetailPage extends StatefulWidget {
   const ItemDetailPage({super.key, required this.item, this.repository});
@@ -105,8 +106,9 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
       body: ListView(children: [
         SizedBox(
             height: 310,
-            child: widget.item.imageUrl != null
-                ? Image.network(widget.item.imageUrl!, fit: BoxFit.contain)
+            child: widget.item.imageUri != null
+                ? WardrobeImage(
+                    uri: widget.item.imageUri!, repository: repository)
                 : const Icon(Icons.checkroom, size: 120)),
         for (final entry in {
           "名称": "name",

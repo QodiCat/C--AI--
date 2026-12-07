@@ -6,6 +6,7 @@ class WardrobeRepository {
   WardrobeRepository(this._apiClient);
 
   final ApiClient _apiClient;
+  String get baseUrl => _apiClient.baseUrl;
 
   Future<List<dynamic>> fetchItems(
       {String query = "", String category = ""}) async {

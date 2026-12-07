@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../wardrobe/data/wardrobe_repository.dart';
+import '../../wardrobe/models/wardrobe_item.dart';
+import '../../wardrobe/presentation/wardrobe_image.dart';
 
 List<String> outfitItemIds(dynamic value) {
   if (value is String) {
@@ -20,22 +22,13 @@ class OutfitCatalog {
   OutfitCatalog(this.client);
   final ApiClient client;
   Future<List<Map<String, dynamic>>>? _items;
-  final _images = <String, Future<String?>>{};
+  late final wardrobe = WardrobeRepository(client);
 
   Future<List<Map<String, dynamic>>> items() => _items ??= client
       .get('/items')
       .then((response) => (response['data'] as List)
           .map((row) => Map<String, dynamic>.from(row as Map))
           .toList());
-
-  Future<String?> image(Map<String, dynamic> item) {
-    final cutout = item['cutoutImageUrl'] as String?;
-    final uri = cutout?.isNotEmpty == true
-        ? cutout!
-        : item['originalImageUrl'] as String? ?? '';
-    return _images.putIfAbsent(
-        uri, () => WardrobeRepository(client).resolveImage(uri));
-  }
 }
 
 class OutfitImages extends StatefulWidget {
@@ -89,23 +82,14 @@ class GarmentImage extends StatelessWidget {
   final Map<String, dynamic> item;
   final OutfitCatalog catalog;
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) {
+    final uri = WardrobeItem.preferredImageUri(item);
+    return SizedBox(
       height: 100,
       width: 100,
-      child: FutureBuilder<String?>(
-        future: catalog.image(item),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError || snapshot.data == null) {
-            return const Center(
-                child: Icon(Icons.image_not_supported_outlined));
-          }
-          return Image.network(snapshot.data!,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) =>
-                  const Center(child: Icon(Icons.broken_image_outlined)));
-        },
-      ));
+      child: uri == null
+          ? const Center(child: Icon(Icons.image_not_supported_outlined))
+          : WardrobeImage(uri: uri, repository: catalog.wardrobe),
+    );
+  }
 }
