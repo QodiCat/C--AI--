@@ -2,7 +2,7 @@
 
 首次照着操作可从文末的[服务器与正式 Android 安装包教程](#2026-11-14-从当前代码到服务器与正式-android-安装包)开始，包含备份、发布签名、构建、安装和更新。
 
-当前部署按用户确认：服务器 115.25.46.153、SSH 账号 qodi、Ubuntu 24.04、无管理员权限；运行目录 /home/qodi/ai-closet/server，API 端口 3000。用户已确认服务器本机和手机健康检查成功；此记录不替代后续更新检查。
+当前部署按用户确认：服务器 115.25.46.248、SSH 账号 qodi、Ubuntu 24.04、无管理员权限；运行目录 /home/qodi/ai-closet/server，API 端口 3000。公网 IP 于 2026-12-07 由用户确认变更，新地址的服务器本机和手机健康检查待验证。
 
 ## 本机一条命令更新
 
@@ -14,7 +14,7 @@
 cp deploy/backend.example.json deploy/backend.json
 ```
 
-示例已填写 qodi@115.25.46.153、SSH 22、remote_directory=ai-closet、api_port=3000；其他机器修改 deploy/backend.json。该文件本地忽略，不存密码。remote_directory 为 SSH 用户家目录内的相对路径。
+示例已填写 qodi@115.25.46.248、SSH 22、remote_directory=ai-closet、api_port=3000；其他机器修改 deploy/backend.json。该文件本地忽略，不存密码。remote_directory 为 SSH 用户家目录内的相对路径。
 
 先预检，再更新：
 
@@ -41,7 +41,7 @@ python3 tools/update_backend.py
 新程序健康检查失败时，脚本停止新进程、在存在备份时恢复旧二进制，并明确返回失败；不会自动启动旧版本或回滚数据库。先检查服务器 logs/api.log 中错误并确认数据库兼容，再决定恢复启动。该保守行为避免错误地承诺数据库迁移可自动回退。
 
 ```bash
-ssh qodi@115.25.46.153
+ssh qodi@115.25.46.248
 cd "$HOME/ai-closet/server"
 tail -n 50 logs/api.log
 ss -ltnp 'sport = :3000'
@@ -71,7 +71,7 @@ cd app
 flutter build apk --release --no-pub
 ```
 
-APK 位于 app/build/app/outputs/flutter-apk/app-release.apk。当前客户端服务器地址为 http://115.25.46.153:3000；HTTP 为安装测试配置，正式公网服务应配置 HTTPS 并按新绝对接口地址重建 APK。Android 生成平台后在仓库根运行 python3 tools/configure_location.py，检查 INTERNET 与前台定位权限。
+APK 位于 app/build/app/outputs/flutter-apk/app-release.apk。本地构建配置的 API 地址为 http://115.25.46.248:3000；HTTP 为安装测试配置，正式公网服务应配置 HTTPS 并按新绝对接口地址重建 APK。Android 生成平台后在仓库根运行 python3 tools/configure_location.py，检查 INTERNET 与前台定位权限。
 
 ## 本次验证范围
 
@@ -111,7 +111,7 @@ python3 tools/check_amap.py --env-file /path/to/server/.env
 
 ## 2026-11-14 从当前代码到服务器与正式 Android 安装包
 
-本文是操作教程，不代表已经执行部署或打包。命令按 Linux/WSL Bash 编写；本机项目根目录为 `/home/qodicat/C--AI--`，服务器沿用本页记录的 `qodi@115.25.46.153`。如果目标已改变，先替换目标配置。流程是：确认服务配置与备份 → 更新后端 → 检查公网健康接口 → 配置 Android 地址和签名 → 构建安装 → 手机验收。
+本文是操作教程，不代表已经执行部署或打包。命令按 Linux/WSL Bash 编写；本机项目根目录为 `/home/qodicat/C--AI--`，服务器沿用本页记录的 `qodi@115.25.46.248`。如果目标已改变，先替换目标配置。流程是：确认服务配置与备份 → 更新后端 → 检查公网健康接口 → 配置 Android 地址和签名 → 构建安装 → 手机验收。
 
 服务器运行 Go API，PostgreSQL 保存账号与衣物数据，OSS 保存图片；APK 是访问 API 的手机客户端。APK 安装后不需要电脑持续运行，但服务器和数据库需要持续在线。无需在服务器安装 Flutter，也不必部署 Web 前端才能使用 Android 客户端。
 
@@ -130,8 +130,8 @@ flutter doctor -v
 检查 SSH 非交互命令能找到服务端工具：
 
 ```bash
-ssh qodi@115.25.46.153 'go version'
-ssh qodi@115.25.46.153 'python3 --version'
+ssh qodi@115.25.46.248 'go version'
+ssh qodi@115.25.46.248 'python3 --version'
 ```
 
 服务端需要 Go 能构建 `server/go.mod` 要求的 1.23.0 或兼容工具链，能下载 Go Modules，并能访问数据库、百炼、OSS、视觉分割、SMTP 和高德所需服务。没有数据库时先请管理员准备 PostgreSQL 数据库和应用账号；AutoMigrate 只负责表结构，不会创建数据库/账号。目标现有账号没有管理员权限，不在其会话中假设可运行 sudo 安装服务。
@@ -139,8 +139,8 @@ ssh qodi@115.25.46.153 'python3 --version'
 新服务器首次部署，先在本机创建运行目录并传配置模板：
 
 ```bash
-ssh qodi@115.25.46.153 'mkdir -p "$HOME/ai-closet/server"'
-scp server/.env.example qodi@115.25.46.153:ai-closet/server/.env.example
+ssh qodi@115.25.46.248 'mkdir -p "$HOME/ai-closet/server"'
+scp server/.env.example qodi@115.25.46.248:ai-closet/server/.env.example
 ```
 
 然后在服务器上执行（已有 `.env` 时只编辑，不覆盖）：
@@ -183,7 +183,7 @@ cp -n deploy/backend.example.json deploy/backend.json
 
 ```json
 {
-  "ssh_target": "qodi@115.25.46.153",
+  "ssh_target": "qodi@115.25.46.248",
   "ssh_port": 22,
   "remote_directory": "ai-closet",
   "api_port": 3000
@@ -200,14 +200,14 @@ python3 tools/update_backend.py
 第二条真正上传当前本机 server 源码、在服务器编译、替换程序并重启，启动会执行 AutoMigrate。脚本保留服务器配置和数据，不需要先把代码 push 到 Git；也不会上传 app 或自动生成 APK。看见 `Update successful` 后检查服务。失败恢复行为及日志位置见本页“失败处理与数据库”，不要反复启动未知端口上的程序。
 
 ```bash
-ssh qodi@115.25.46.153 'curl --noproxy "*" --max-time 10 --fail http://127.0.0.1:3000/health'
+ssh qodi@115.25.46.248 'curl --noproxy "*" --max-time 10 --fail http://127.0.0.1:3000/health'
 ```
 
 成功响应包含 `success: true` 和 `data.status: "ok"`。它证明进程健康，不等于图片、邮件、AI 等业务都正常。
 
 ### C. 确认手机能访问的 API 地址
 
-现有 IP/HTTP 地址仅用于安装联通测试：`http://115.25.46.153:3000`。从手机浏览器打开它的 `/health`；服务器本机成功而手机失败时，检查云安全组、主机防火墙、端口及路由，需要管理员配合。生产网络应通过 HTTPS 提供服务，数据库端口无需向手机开放。
+现有 IP/HTTP 地址仅用于安装联通测试：`http://115.25.46.248:3000`。从手机浏览器打开它的 `/health`；服务器本机成功而手机失败时，检查云安全组、主机防火墙、端口及路由，需要管理员配合。生产网络应通过 HTTPS 提供服务，数据库端口无需向手机开放。
 
 正式使用时准备域名与有效证书，例如把自有 API 域名解析到服务器，让管理员配置 HTTPS 反向代理至 `http://127.0.0.1:3000`，同时支持至少 10 MB 图片上传。域名示例 `api.your-domain.example` 不是可直接访问的真实服务，要换成自己的域名。只有手机浏览器成功打开 `https://实际域名/health` 后，才把这个 HTTPS 根地址打进正式 APK。此项目路由直接为 `/items`、`/auth` 等，反代时不要无故加上 `/api` 前缀。
 
