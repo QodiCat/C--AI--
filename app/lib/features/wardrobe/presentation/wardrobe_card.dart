@@ -1,3 +1,4 @@
+import "../../../core/theme/app_theme.dart";
 import "package:flutter/material.dart";
 import "../data/wardrobe_repository.dart";
 import "../models/wardrobe_item.dart";
@@ -17,7 +18,9 @@ class WardrobeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(17),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(compact ? 10 : 16),
+          side: const BorderSide(color: ClosetColors.line)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
           onTap: onTap,
@@ -26,15 +29,15 @@ class WardrobeCard extends StatelessWidget {
             Expanded(
                 child: Container(
                     width: double.infinity,
-                    color: item.tint.withValues(alpha: .68),
+                    color: item.tint,
                     child: item.imageUri != null
                         ? WardrobeImage(
                             uri: item.imageUri!, repository: repository)
                         : item.image != null
                             ? Image.memory(item.image!, fit: BoxFit.cover)
                             : Icon(item.icon,
-                                size: compact ? 32 : 80,
-                                color: const Color(0xFF9F876E)))),
+                                size: compact ? 28 : 48,
+                                color: ClosetColors.muted))),
             Padding(
                 padding: EdgeInsets.all(compact ? 6 : 12),
                 child: Column(
@@ -44,7 +47,7 @@ class WardrobeCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: compact ? 12 : 14,
+                              fontSize: compact ? 12 : 15,
                               fontWeight: FontWeight.w700)),
                       if (!compact) const SizedBox(height: 3),
                       if (!compact)
@@ -52,7 +55,7 @@ class WardrobeCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 12, color: Color(0xFF8C877F)))
+                                fontSize: 12, color: ClosetColors.muted))
                     ])),
           ])));
 }

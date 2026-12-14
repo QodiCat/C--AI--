@@ -1,3 +1,4 @@
+import "../../../core/theme/app_theme.dart";
 import "package:flutter/material.dart";
 
 class WardrobeAddChoice extends StatelessWidget {
@@ -12,7 +13,7 @@ class WardrobeAddChoice extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
-      color: Colors.white,
+      color: ClosetColors.mist,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
           onTap: onTap,
@@ -20,7 +21,7 @@ class WardrobeAddChoice extends StatelessWidget {
           child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 8),
               child: Column(children: [
-                Icon(icon, size: 42, color: const Color(0xFF625E58)),
+                Icon(icon, size: 32, color: ClosetColors.ink),
                 const SizedBox(height: 15),
                 Text(title,
                     style: const TextStyle(
@@ -29,6 +30,6 @@ class WardrobeAddChoice extends StatelessWidget {
                 Text(subtitle,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                        fontSize: 12, height: 1.5, color: Color(0xFF969088)))
+                        fontSize: 12, height: 1.5, color: ClosetColors.muted))
               ]))));
 }

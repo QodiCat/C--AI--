@@ -1,3 +1,4 @@
+import "../../../core/theme/app_theme.dart";
 import "dart:typed_data";
 import "package:flutter/material.dart";
 import "../../../core/network/api_client.dart";
@@ -55,14 +56,13 @@ class _UploadProcessingPageState extends State<UploadProcessingPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(
-          title: const Text("正在上传与识别"),
-          backgroundColor: const Color(0xFFFAF8F4)),
+      appBar: AppBar(title: const Text("正在上传与识别")),
       body: Padding(
           padding: const EdgeInsets.all(20),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text("多层处理，稍等片刻", style: TextStyle(color: Color(0xFF8C877F))),
+            const Text("多层处理，稍等片刻",
+                style: TextStyle(color: ClosetColors.muted)),
             const SizedBox(height: 22),
             _ProgressTile(image: widget.image, title: "上传中", value: null),
             const SizedBox(height: 12),
@@ -83,7 +83,7 @@ class _UploadProcessingPageState extends State<UploadProcessingPage> {
             ] else
               const Center(
                   child: Text("识别完成后将自动进入确认页",
-                      style: TextStyle(color: Color(0xFF8C877F)))),
+                      style: TextStyle(color: ClosetColors.muted))),
             const SizedBox(height: 28),
           ])));
 }
@@ -101,7 +101,7 @@ class _ProgressTile extends StatelessWidget {
       decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFEAE5DD))),
+          border: Border.all(color: ClosetColors.line)),
       child: Row(children: [
         ClipRRect(
             borderRadius: BorderRadius.circular(10),
@@ -111,8 +111,8 @@ class _ProgressTile extends StatelessWidget {
                 child: image != null
                     ? Image.memory(image!, fit: BoxFit.cover)
                     : ColoredBox(
-                        color: const Color(0xFFF0EAE2),
-                        child: Icon(icon, color: const Color(0xFFA28C73))))),
+                        color: ClosetColors.mist,
+                        child: Icon(icon, color: ClosetColors.muted)))),
         const SizedBox(width: 14),
         Expanded(
             child:
@@ -121,12 +121,12 @@ class _ProgressTile extends StatelessWidget {
           const SizedBox(height: 11),
           LinearProgressIndicator(
               value: value,
-              color: const Color(0xFF718867),
-              backgroundColor: const Color(0xFFE6E3DD),
+              color: ClosetColors.ink,
+              backgroundColor: ClosetColors.line,
               borderRadius: BorderRadius.circular(4))
         ])),
         const SizedBox(width: 12),
         Text(value == null ? "处理中" : "${(value! * 100).round()}%",
-            style: const TextStyle(color: Color(0xFF858078)))
+            style: const TextStyle(color: ClosetColors.muted))
       ]));
 }

@@ -1,3 +1,4 @@
+import "../../../core/theme/app_theme.dart";
 import "../models/wardrobe_tag_statistics.dart";
 import "wardrobe_tag_statistics_sheet.dart";
 import "wardrobe_add_choice.dart";
@@ -61,7 +62,7 @@ class _WardrobePageState extends State<WardrobePage> {
             row["categoryLevel1"] as String,
             row["primaryColor"] as String,
             Icons.checkroom,
-            const Color(0xFFE9DED0),
+            ClosetColors.mist,
             imageUri: WardrobeItem.preferredImageUri(data),
             data: data));
       }
@@ -118,7 +119,7 @@ class _WardrobePageState extends State<WardrobePage> {
           body:
               CustomScrollView(key: const ValueKey("wardrobe-page"), slivers: [
         SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 14),
             sliver: SliverToBoxAdapter(
                 child: Row(children: [
               Expanded(
@@ -128,22 +129,27 @@ class _WardrobePageState extends State<WardrobePage> {
                     Text("我的衣橱",
                         style: Theme.of(context).textTheme.headlineMedium),
                     const SizedBox(height: 4),
-                    Text(display.summary),
-                    Text("共 ${visibleItems.length} 件单品",
-                        style: const TextStyle(color: Color(0xFF8B867F)))
+                    Wrap(spacing: 10, runSpacing: 2, children: [
+                      Text("共 ${visibleItems.length} 件单品",
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600)),
+                      Text(display.summary,
+                          style: const TextStyle(
+                              fontSize: 12, color: ClosetColors.muted)),
+                    ])
                   ])),
               IconButton(
                   onPressed: loading ? null : _showWardrobeSettings,
                   icon: const Icon(Icons.settings_outlined),
                   tooltip: "衣橱显示设置"),
-              IconButton.filledTonal(
+              IconButton.filled(
                   onPressed: _showAddChoices,
                   icon: const Icon(Icons.add),
                   tooltip: "添加衣物"),
             ]))),
         SliverToBoxAdapter(
             child: SizedBox(
-                height: 46,
+                height: 48,
                 child: ListView.separated(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     scrollDirection: Axis.horizontal,
@@ -156,12 +162,15 @@ class _WardrobePageState extends State<WardrobePage> {
                           selected: category == value,
                           onSelected: (_) => setState(() => category = value),
                           showCheckmark: false,
-                          selectedColor: const Color(0xFF718867),
-                          labelStyle: TextStyle(
-                              color: category == value
-                                  ? Colors.white
-                                  : const Color(0xFF615D57),
-                              fontWeight: FontWeight.w600));
+                          selectedColor: ClosetColors.ink,
+                          labelStyle: Theme.of(context)
+                              .textTheme
+                              .labelLarge
+                              ?.copyWith(
+                                  color: category == value
+                                      ? Colors.white
+                                      : ClosetColors.muted,
+                                  fontWeight: FontWeight.w600));
                     }))),
         SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
@@ -173,13 +182,9 @@ class _WardrobePageState extends State<WardrobePage> {
                         hintText: "搜索衣物名称、颜色…",
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: IconButton(
+                            tooltip: "搜索与筛选",
                             icon: const Icon(Icons.tune),
-                            onPressed: _showFilters),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                            borderSide: BorderSide.none,
-                            borderRadius: BorderRadius.circular(14)))))),
+                            onPressed: _showFilters))))),
         if (tag != null)
           SliverToBoxAdapter(
               child: Align(
@@ -198,7 +203,25 @@ class _WardrobePageState extends State<WardrobePage> {
                   child: TextButton(
                       onPressed: _loadItems, child: Text(loadError!))))
         else if (visibleItems.isEmpty)
-          const SliverFillRemaining(child: Center(child: Text("没有找到符合条件的衣物")))
+          SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.checkroom_outlined,
+                    size: 48, color: ClosetColors.muted),
+                const SizedBox(height: 16),
+                Text(items.isEmpty ? "衣橱还是空的" : "没有找到符合条件的衣物",
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                if (items.isEmpty)
+                  FilledButton.icon(
+                      onPressed: _showAddChoices,
+                      icon: const Icon(Icons.add),
+                      label: const Text("添加第一件衣物"))
+                else
+                  TextButton(
+                      onPressed: _showFilters, child: const Text("调整筛选")),
+              ])))
         else
           SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -239,7 +262,6 @@ class _WardrobePageState extends State<WardrobePage> {
   Future<void> _showWardrobeSettings() async {
     final openDisplaySettings = await showModalBottomSheet<String>(
         context: context,
-        backgroundColor: const Color(0xFFFAF8F4),
         shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
         builder: (sheetContext) => Padding(
@@ -299,7 +321,6 @@ class _WardrobePageState extends State<WardrobePage> {
   Future<void> _showAddChoices() async {
     final source = await showModalBottomSheet<String>(
         context: context,
-        backgroundColor: const Color(0xFFFAF8F4),
         shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
         builder: (c) => Padding(
@@ -309,14 +330,14 @@ class _WardrobePageState extends State<WardrobePage> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                      color: const Color(0xFFD7D2CA),
+                      color: ClosetColors.silver,
                       borderRadius: BorderRadius.circular(2))),
               const SizedBox(height: 20),
               const Text("添加衣物",
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               const Text("选择一种方式开始添加",
-                  style: TextStyle(color: Color(0xFF8B867F))),
+                  style: TextStyle(color: ClosetColors.muted)),
               const SizedBox(height: 20),
               Row(children: [
                 Expanded(

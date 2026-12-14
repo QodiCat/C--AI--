@@ -110,13 +110,38 @@ class _AuthPageState extends State<AuthPage> {
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Icon(Icons.checkroom, size: 52),
+                            Center(
+                                child: Container(
+                              width: 68,
+                              height: 68,
+                              decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  borderRadius: BorderRadius.circular(21)),
+                              child: const Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Icon(Icons.checkroom,
+                                        size: 40, color: Colors.white),
+                                    Positioned(
+                                        top: 11,
+                                        right: 11,
+                                        child: Icon(Icons.auto_awesome,
+                                            size: 13, color: Colors.white))
+                                  ]),
+                            )),
                             const SizedBox(height: 18),
                             Text("AI衣橱",
                                 textAlign: TextAlign.center,
                                 style:
                                     Theme.of(context).textTheme.headlineMedium),
-                            const SizedBox(height: 30),
+                            const SizedBox(height: 8),
+                            Text("整理衣物，发现每天的搭配",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant)),
+                            const SizedBox(height: 36),
                             if (_registering)
                               TextFormField(
                                   controller: _nickname,

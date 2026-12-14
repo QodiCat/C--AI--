@@ -1,3 +1,4 @@
+import "../../../core/theme/app_theme.dart";
 import 'measurement_fields.dart';
 import "dart:typed_data";
 import "package:flutter/material.dart";
@@ -90,7 +91,7 @@ class _RecognitionResultPageState extends State<RecognitionResultPage> {
       Navigator.pop(
           context,
           WardrobeItem(name.text.trim().isEmpty ? "未命名单品" : name.text.trim(),
-              category, color, Icons.checkroom, const Color(0xFFE9DED0),
+              category, color, Icons.checkroom, ClosetColors.mist,
               image: widget.image));
     } on ApiException catch (error) {
       if (mounted) {
@@ -104,20 +105,19 @@ class _RecognitionResultPageState extends State<RecognitionResultPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(
-          title: const Text("识别结果"), backgroundColor: const Color(0xFFFAF8F4)),
+      appBar: AppBar(title: const Text("识别结果")),
       body: Form(
           key: form,
           child: ListView(padding: const EdgeInsets.all(20), children: [
             const Text("已识别 1 件单品，请确认并保存",
-                style: TextStyle(color: Color(0xFF8C877F))),
+                style: TextStyle(color: ClosetColors.muted)),
             const SizedBox(height: 18),
             Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFEAE5DD))),
+                    border: Border.all(color: ClosetColors.line)),
                 child: Column(children: [
                   Row(children: [
                     ClipRRect(
