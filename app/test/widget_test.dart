@@ -13,7 +13,10 @@ import 'package:ai_closet_app/app/app.dart';
 void main() {
   testWidgets('renders the authentication page', (WidgetTester tester) async {
     await tester.pumpWidget(const AiClosetApp());
-    expect(find.text('AI衣橱'), findsOneWidget);
+    expect(find.text('衣序'), findsOneWidget);
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).title, '衣序');
+    expect(tester.widget<Image>(find.byType(Image)).image,
+        const AssetImage('branding/icons/192.png'));
     expect(find.text('登录'), findsOneWidget);
     expect(find.text('没有账号？立即注册'), findsOneWidget);
   });

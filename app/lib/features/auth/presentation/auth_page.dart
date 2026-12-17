@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:flutter/material.dart";
 
+import "../../../app/brand.dart";
 import "../../../core/network/api_client.dart";
 import "../../../core/network/app_config.dart";
 import "../../../core/network/auth_session.dart";
@@ -112,26 +113,16 @@ class _AuthPageState extends State<AuthPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Center(
-                                child: Container(
-                              width: 68,
-                              height: 68,
-                              decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  borderRadius: BorderRadius.circular(21)),
-                              child: const Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    Icon(Icons.checkroom,
-                                        size: 40, color: Colors.white),
-                                    Positioned(
-                                        top: 11,
-                                        right: 11,
-                                        child: Icon(Icons.auto_awesome,
-                                            size: 13, color: Colors.white))
-                                  ]),
-                            )),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(21),
+                                child: Image.asset(appLogo,
+                                    width: 72,
+                                    height: 72,
+                                    excludeFromSemantics: true),
+                              ),
+                            ),
                             const SizedBox(height: 18),
-                            Text("AI衣橱",
+                            Text(appDisplayName,
                                 textAlign: TextAlign.center,
                                 style:
                                     Theme.of(context).textTheme.headlineMedium),

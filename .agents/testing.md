@@ -114,3 +114,8 @@ python3 tools/update_backend.py --dry-run 通过，未连接服务器。无 Go/D
 - app/ 下 flutter pub get --offline 复用锁定版本。flutter analyze --no-pub 无问题，flutter test --no-pub 52 项通过。新增签名并发合并、过期、会话与账号隔离、并发上限、失败重试和切页保留测试。初测发现清理任务返回自身 Future 导致请求超时，改为仅移除条目后复验通过。
 - 单独运行 `flutter test --no-pub --platform chrome test/browser/wardrobe_cache_browser.dart`。两项测试通过，覆盖真实 IndexedDB 重建、容量回收、缩略图尺寸、完整图片复用。测试文件放在 test/browser 下，避免普通 VM 套件导入浏览器 API。使用临时 Chromium 131 和 CHROME_EXECUTABLE，首次启动因区域设置无效卡住，指定 en_US.UTF-8 和 en-US 后通过。
 - flutter build web --release --no-pub --no-web-resources-cdn 输出至临时目录。Chromium 在 412 × 844 下通过本机模拟接口打开发布版，六个不同 URI 首次各签名、下载一次。展开搭配、返回衣橱、强制刷新后签名和下载累计各六次，已检查显示结果。未访问线上 OSS、部署或真机测试。
+
+## 2026-12-17 衣序应用标识
+
+- Flutter analyze --no-pub 无问题，flutter test --no-pub 54 项通过。根目录执行 `python3 -m unittest tools.tests.test_configure_brand` 四项通过，覆盖脚本重复执行、权限与标识符保留、资源尺寸、Web 主屏幕和异常模板。初测发现 Python 3.8 不支持 removesuffix，改用兼容写法后复验通过。
+- 本地生成 Android、Web 平台资源。flutter build apk --debug --no-pub 通过，aapt dump badging 核对名称「衣序」和原包名，解包核对五档 PNG、自适应图标与登录页资源。未递增版本、未发布。iOS 未生成正式工程，在临时目录用 Flutter 模板验证 19 个图标槽位，未构建 iOS 或真机验收。

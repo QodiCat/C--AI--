@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 
 import "../core/theme/app_theme.dart";
+import "brand.dart";
 import "../features/app_shell/app_shell_page.dart";
 import "../features/auth/presentation/auth_page.dart";
 import "../core/network/auth_session.dart";
@@ -18,7 +19,7 @@ class _AiClosetAppState extends State<AiClosetApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: "AI衣橱",
+      title: appDisplayName,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: _authenticated

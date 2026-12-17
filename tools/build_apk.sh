@@ -26,6 +26,7 @@ for previous in "$installers"/ai-closet-*+*-server.apk; do
     fi
 done
 
+python3 ../tools/configure_brand.py android
 flutter build apk --release --no-pub
 artifact="$installers/ai-closet-$version-server.apk"
 temporary=$(mktemp "$installers/.apk.XXXXXX")

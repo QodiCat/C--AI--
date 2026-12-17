@@ -25,6 +25,7 @@
 | 根目录 | 后端更新 | `python3 tools/update_backend.py --dry-run`、`python3 tools/update_backend.py` | 预检不连接服务器；正式命令会远端编译并重启，需 SSH 与目标配置 |
 | server/ | 构建 | `go build -o bin/api ./cmd/api` | 本次未构建生产二进制 |
 | app/ | 依赖 | `flutter pub get` | pubspec 已存在，本次不更新依赖 |
+| 根目录 | 衣序名称与桌面图标 | `python3 tools/configure_brand.py`、`python3 -m unittest tools.tests.test_configure_brand` | 平台生成后执行，APK 脚本自动配置 Android |
 | app/ | 开发 | `flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8080` | 命令存在；需 app/.env，本次不启动 |
 | app/ | 验证 | `flutter analyze --no-pub`、`flutter test --no-pub` | 本次结果见 testing.md |
 | app/ | 浏览器缓存测试 | `flutter test --no-pub --platform chrome test/browser/wardrobe_cache_browser.dart` | 需 Chrome 或设置 CHROME_EXECUTABLE，单独运行 |

@@ -7,6 +7,7 @@
 - server/internal/config/：环境加载与配置映射；bootstrap/ 负责数据库、路由和服务装配。
 - server/internal/modules/：auth、profile、item、outfit、wearlog、ai、recommendation、imageprocess、oss 按业务领域隔离。
 - server/internal/infrastructure/：PostgreSQL/测试 SQLite、邮件和 Qwen 适配；models/ 为 GORM 数据模型，httpapi/ 为响应契约。
+- [app/branding/](../app/branding/README.md)：衣序设计原图和各平台导出图标。app/lib/app/brand.dart 维护 Flutter 标题和登录标识，tools/configure_brand.py 为本地平台工程配置桌面名称和图标。
 - app/lib/core/：网络、登录会话、公开配置和基础主题；features/ 按认证、衣橱、搭配、推荐、记录和个人资料组织。
 - app/lib/features/wardrobe/models/：衣物展示模型；presentation/ 的列表、上传处理、识别确认、详情和批量处理分别独立。
 - app/lib/features/outfits/：我的搭配列表/分类筛选、独立新增/编辑组合页面与所有单品图片展示。今日 AI 搭配为唯一推荐入口，原双页签在 2026-10-05 被替代。

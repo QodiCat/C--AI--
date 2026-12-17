@@ -4,6 +4,12 @@
 
 当前部署按用户确认：服务器 115.25.46.248、SSH 账号 qodi、Ubuntu 24.04、无管理员权限；运行目录 /home/qodi/ai-closet/server，API 端口 3000。公网 IP 于 2026-12-07 由用户确认变更，新地址的服务器本机和手机健康检查待验证。
 
+## 2026-12-17 衣序桌面名称和图标
+
+Android、iOS、Web 工程在本地生成，未纳入版本控制。生成工程后在仓库根目录运行 `python3 tools/configure_brand.py`，将[衣序图标](../app/branding/README.md)和显示名称同步至已生成的平台。使用 Python 3.8 或更新版本，无需额外安装图像处理库。可按需在命令末尾指定 android、ios 或 web。脚本不修改应用包名、签名和权限。
+
+`bash tools/build_apk.sh` 在版本检查后自动同步 Android 资源。手动构建或运行 Flutter 前需先执行配置。已安装的旧包需要更新安装后才能显示新图标。用 Android SDK 的 `aapt dump badging` 检查 APK 的 application-label 和 application-icon，并核对设备桌面显示。
+
 ## 2026-12-17 Web 图片缓存验证
 
 在 app/ 运行 `flutter pub get`，现有 web 包改为直接依赖，锁定版本未变。安装 Chrome 后运行 `flutter test --no-pub --platform chrome test/browser/wardrobe_cache_browser.dart`，再执行 `flutter build web --release --no-pub`。无需修改数据库。浏览器需要能从前端来源通过 CORS 读取已签名的 OSS 对象，保持 Bucket 私有。
@@ -227,11 +233,12 @@ flutter pub get
 flutter create --platforms=android .
 ```
 
-在本机项目根目录执行定位权限配置：
+在本机项目根目录配置定位权限与应用标识：
 
 ```bash
 cd /home/qodicat/C--AI--
 python3 tools/configure_location.py
+python3 tools/configure_brand.py android
 ```
 
 核对 `app/android/app/src/main/AndroidManifest.xml` 的 `<manifest>` 内有：
