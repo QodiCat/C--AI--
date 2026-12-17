@@ -3,6 +3,7 @@
 依据 server/internal/bootstrap/app.go、app/lib/features/、依赖清单及用户确认，更新于 2026-10-04。
 
 ## 目录职责
+- .githooks/：提交应用改动时调用 tools/app_version_hook.py，只同步版本行。tools/android_version.py 维护版本解析、递增和交付校验，app/pubspec.yaml 是唯一版本配置。
 - server/cmd/：API 与邮件、OSS 诊断命令入口。
 - server/internal/config/：环境加载与配置映射；bootstrap/ 负责数据库、路由和服务装配。
 - server/internal/modules/：auth、profile、item、outfit、wearlog、ai、recommendation、imageprocess、oss 按业务领域隔离。

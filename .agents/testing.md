@@ -125,3 +125,10 @@ python3 tools/update_backend.py --dry-run 通过，未连接服务器。无 Go/D
 - `python3 tools/android_version.py major` 从 0.1.0+4 生成 1.0.0+5。版本和品牌工具共 10 项单测通过，覆盖递增、非法值、旧包、归档、标签及重复和回退版本。Flutter analyze 无问题，54 项 Flutter 测试通过。
 - `bash -n tools/build_apk.sh` 和通用 APK release 构建通过。aapt 确认衣序 1.0.0、构建号 5、minSdk 24、targetSdk 36 和三种 ABI。apksigner 验证 v2 签名，包名和调试证书与五份归档包一致。核对包内公开配置与上一版一致、登录图标及 ZIP 完整性。重复打包已拦截，SHA-256 未改变，见[发布记录](../app/CHANGELOG.md)。
 - 个人安装包仍使用 HTTP 后端。未连接后端、真机安装或上架。归档路径为 app/build/installers/archive/，此前同目录旧包的原始路径仅作历史记录。
+
+## 2026-12-17 提交应用更新自动升版
+
+- 已核对本地无自定义钩子并在当前仓库设置 core.hooksPath 为 .githooks。新克隆需按[部署说明](../docs/DEPLOYMENT.md#f-构建检查并安装-apk)启用。
+- pre-commit 和 post-commit 的 sh -n 检查通过。9 项独立临时 Git 仓库测试覆盖连续提交、多文件、按路径提交、暂存隔离、保留未暂存内容、手动升版、版本冲突和回退、取消重试、仅改文档和测试。另有 6 项版本测试、4 项品牌工具测试通过。
+- 本次仅更新提交流程，未改动 Flutter 产品代码或重新打包，不涉及真机验收。
+- 额外运行 python3 -m unittest discover -s tools/tests 共 32 项，31 项通过。后端更新的 test_dry_run_does_not_connect_to_server 报缺少 server/go.mod，已核实任务开始时的 v1.0.0 也未包含 server/。未修改后端工具或测试。

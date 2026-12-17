@@ -328,7 +328,15 @@ signingConfig = signingConfigs.getByName("release")
 
 从衣序 1.0.0 起，每次交付都递增显示版本和 Android 构建号。唯一的版本配置是 `app/pubspec.yaml` 中的 `version`。例如 `1.0.0+5` 在手机上显示 1.0.0，构建号 5 接续历史最高值 4。过往变更和文件校验值见[发布记录](../app/CHANGELOG.md)。
 
-在根目录按本次变更选择一条命令。脚本会更新版本配置并打印结果。已递增版本时直接进入检查，无需重复运行。
+**每次应用更新提交自动升版。** 新克隆的工作区需启用一次仓库的 Git 钩子。先用 `git config --show-origin --get core.hooksPath` 核对路径，并检查 `.git/hooks/`。如有自定义钩子，保留现有逻辑，分别接入本项目的 pre-commit 和 post-commit。没有自定义钩子时在根目录执行以下命令。
+
+```bash
+git config --local core.hooksPath .githooks
+```
+
+提交应用代码、资源、依赖或平台配置脚本时，pre-commit 自动将补丁号和构建号各加 1。一次提交修改多个文件只升一次。按路径提交时 post-commit 同步暂存区的版本行。只改文档、测试或版本工具不升版。修改 `app/.env` 不会触发钩子，仅更换服务器地址需要交付新包时单独执行 patch 并提交版本文件。
+
+普通更新直接提交即可。若需要升次版本或主版本，提交前在根目录选择下表对应命令，再将 `app/pubspec.yaml` 与应用变更一同暂存。钩子检测到已升版时保留该版本。提交后核对版本再打包，打包不会再次升版。
 
 | 变更 | 命令 | 从 1.0.0+5 升级的结果 |
 | --- | --- | --- |
@@ -342,7 +350,7 @@ signingConfig = signingConfigs.getByName("release")
 
 ```bash
 python3 tools/android_version.py check
-python3 -m unittest tools.tests.test_android_version tools.tests.test_configure_brand
+python3 -m unittest tools.tests.test_android_version tools.tests.test_app_version_hook tools.tests.test_configure_brand
 (cd app && flutter analyze --no-pub && flutter test --no-pub)
 bash tools/build_apk.sh
 ```
@@ -353,7 +361,7 @@ bash tools/build_apk.sh
 (cd app/build/installers && sha256sum -c yixu-1.0.0+5.apk.sha256)
 ```
 
-核对签名身份后，在发布记录写明版本、日期、变更和 SHA-256，连同版本配置及对应源码提交。在该提交上创建带说明的本地标签，例如 `git tag -a v1.0.0 -m "衣序 Android 1.0.0+5"`。已发布标签不可复用。APK 和私密签名材料不提交。
+核对签名身份后，在发布记录写明版本、日期、变更和 SHA-256，提交发布记录并确认版本与对应源码已提交。在该提交上创建带说明的本地标签，例如 `git tag -a v1.0.0 -m "衣序 Android 1.0.0+5"`。已发布标签不可复用。APK 和私密签名材料不提交。
 
 把这个 APK 传到手机，用系统文件管理器打开，按系统提示允许该来源安装。也可启用 USB 调试，在有权限访问手机的电脑上执行：
 
@@ -381,7 +389,7 @@ apksigner verify --verbose --print-certs app/build/installers/yixu-1.0.0+5.apk
 | 后续变化 | 操作 |
 | --- | --- |
 | 仅兼容的后端改动 | 数据结构有变时先备份，再运行后端更新脚本 |
-| Flutter 页面、标签统计、客户端逻辑改动 | 递增显示版本和构建号，重新打 APK 并安装 |
+| Flutter 页面、标签统计、客户端逻辑改动 | 提交后核对自动递增的版本，重新打 APK 并安装 |
 | API_BASE_URL 改动 | 修改 app/.env，递增显示版本和构建号后重新打 APK 并安装 |
 | 双端或接口不兼容改动 | 按兼容性安排更新顺序；本轮先更新后端，再更新 APK |
 | 服务器 .env 配置改动 | 重启后端使配置生效；不把密钥打进 APK |

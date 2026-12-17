@@ -1,0 +1,4 @@
+#!/bin/sh
+# A path-limited commit can leave the old version in Git's normal index.
+git diff --cached --quiet -- app/pubspec.yaml && exit 0
+exec python3 tools/app_version_hook.py post-commit

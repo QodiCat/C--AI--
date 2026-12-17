@@ -2,7 +2,7 @@
 
 [应用名称和图标](branding/README.md)保存在源码中。生成 Flutter 平台目录后，从仓库根目录运行 `python3 tools/configure_brand.py`，再启动应用或构建。Android 发包脚本会自动执行 Android 配置步骤。
 
-Android 版本由 `pubspec.yaml` 管理。参见[发布记录](CHANGELOG.md)和[升级版本、构建与安装](../docs/DEPLOYMENT.md#f-构建检查并安装-apk)。
+Android 版本由 `pubspec.yaml` 管理。新克隆需先按部署文档启用 Git 钩子，此后每次提交应用改动自动递增补丁号和构建号。参见[发布记录](CHANGELOG.md)和[升级版本、构建与安装](../docs/DEPLOYMENT.md#f-构建检查并安装-apk)。
 
 复制 `.env.example` 为 `.env`，设置 `API_BASE_URL=http://localhost:3000`。前端 `.env` 会随客户端公开发布，只允许 API 地址，不要放服务端密钥。
 
