@@ -133,18 +133,23 @@ void main() {
   });
 
   testWidgets(
-      'saved outfits show every garment and missing garment placeholders',
+      'saved outfits skip missing and discarded garments without leaving gaps',
       (tester) async {
     final client = ApiClient(
         baseUrl: 'http://localhost',
         httpClient: MockClient((request) async {
-          if (request.url.path == '/items') return response(items);
+          if (request.url.path == '/items') {
+            return response([
+              ...items,
+              {'id': 'old', 'name': '旧外套', 'managementStatus': 'discarded'},
+            ]);
+          }
           return response([
             {
               'id': 'outfit',
               'name': '通勤组合',
               'source': 'manual',
-              'itemIds': '["shirt","pants","shoes","removed"]'
+              'itemIds': '["shirt","removed","old","shoes","pants"]'
             }
           ]);
         }));
@@ -154,10 +159,18 @@ void main() {
     expect(find.byType(GarmentImage), findsNothing);
     await tester.tap(find.text('通勤组合'));
     await tester.pumpAndSettle();
-    for (final name in ['白衬衫', '黑裤子', '运动鞋', '单品已删除']) {
+    for (final name in ['白衬衫', '黑裤子', '运动鞋']) {
       expect(find.text(name), findsOneWidget);
     }
+    expect(find.text('单品已删除'), findsNothing);
+    expect(find.text('旧外套'), findsNothing);
     expect(find.byType(GarmentImage), findsNWidgets(3));
+    expect(find.byIcon(Icons.image_not_supported_outlined), findsNWidgets(3));
+    final shirt = tester.getTopLeft(find.text('白衬衫'));
+    final shoes = tester.getTopLeft(find.text('运动鞋'));
+    expect(shoes.dy, shirt.dy);
+    expect(shoes.dx - shirt.dx, 110);
+    expect(tester.getTopLeft(find.text('黑裤子')).dx, greaterThan(shoes.dx));
   });
 
   testWidgets(

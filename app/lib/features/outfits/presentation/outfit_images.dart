@@ -28,6 +28,7 @@ class OutfitCatalog {
       .get('/items')
       .then((response) => (response['data'] as List)
           .map((row) => Map<String, dynamic>.from(row as Map))
+          .where((item) => item['managementStatus'] != 'discarded')
           .toList());
 }
 
@@ -51,28 +52,24 @@ class _OutfitImagesState extends State<OutfitImages> {
             for (final item in snapshot.data!) item['id'] as String: item
           };
           return Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: widget.ids.map((id) {
-                final item = items[id];
-                return SizedBox(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final id in widget.ids)
+                if (items[id] case final item?)
+                  SizedBox(
                     width: 100,
                     child: Column(children: [
-                      if (item == null)
-                        const SizedBox(
-                            height: 100,
-                            child: Center(
-                                child:
-                                    Icon(Icons.image_not_supported_outlined)))
-                      else
-                        GarmentImage(item: item, catalog: widget.catalog),
+                      GarmentImage(item: item, catalog: widget.catalog),
                       const SizedBox(height: 4),
-                      Text(item?['name'] as String? ?? '单品已删除',
+                      Text(item['name'] as String? ?? '未命名单品',
                           maxLines: 2,
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis),
-                    ]));
-              }).toList());
+                    ]),
+                  ),
+            ],
+          );
         },
       );
 }

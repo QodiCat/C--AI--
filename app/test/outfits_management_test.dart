@@ -152,6 +152,60 @@ void main() {
     expect(find.text('周末搭配'), findsNothing);
   });
 
+  testWidgets('empty outfits keep their actions after every item is removed',
+      (tester) async {
+    final client = ApiClient(
+        baseUrl: 'http://localhost',
+        httpClient: MockClient((request) async {
+          expect(request.method, 'GET');
+          if (request.url.path == '/items') return response([]);
+          return response([
+            {
+              'id': 'existing',
+              'name': '旧搭配',
+              'itemIds': ['removed']
+            }
+          ]);
+        }));
+    await tester.pumpWidget(MaterialApp(home: MyOutfitsPage(client: client)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('旧搭配'));
+    await tester.pumpAndSettle();
+    expect(find.text('单品已删除'), findsNothing);
+    expect(find.byIcon(Icons.image_not_supported_outlined), findsNothing);
+    expect(find.text('删除'), findsOneWidget);
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 0 件'), findsOneWidget);
+    await tester.tap(find.text('保存搭配'));
+    await tester.pumpAndSettle();
+    expect(find.text('请至少保留一件单品'), findsOneWidget);
+  });
+
+  testWidgets('failed item lookup does not clear or submit an existing outfit',
+      (tester) async {
+    final client = ApiClient(
+        baseUrl: 'http://localhost',
+        httpClient: MockClient((request) async {
+          expect(request.method, 'GET');
+          return http.Response('unavailable', 503);
+        }));
+    await tester.pumpWidget(MaterialApp(
+        home: OutfitEditorPage(client: client, outfit: const {
+      'id': 'existing',
+      'name': '旧搭配',
+      'itemIds': ['shirt']
+    })));
+    await tester.pumpAndSettle();
+    expect(find.text('衣橱加载失败，请返回重试'), findsOneWidget);
+    expect(find.text('已选择 0 件'), findsNothing);
+    expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, '保存搭配'))
+            .onPressed,
+        isNull);
+  });
+
   testWidgets(
       'editing initializes existing selections and updates classification',
       (tester) async {
@@ -182,10 +236,12 @@ void main() {
       'name': '旧搭配',
       'category': '上班',
       'season': '秋',
-      'itemIds': '["shirt","pants"]',
+      'itemIds': '["shirt","removed","pants"]',
     })));
     await tester.pumpAndSettle();
     expect(find.text('已选择 2 件'), findsOneWidget);
+    expect(find.text('已删除单品（点击移除）'), findsNothing);
+    expect(find.byKey(const ValueKey('outfit-item-removed')), findsNothing);
     await tester.enterText(find.byType(TextField).at(0), '新搭配');
     await tester.enterText(find.widgetWithText(TextField, '分类（可选）'), '周末');
     tester.testTextInput.hide();
