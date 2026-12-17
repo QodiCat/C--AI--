@@ -202,7 +202,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('outfit-item-shoes')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('保存搭配'));
+    expect(find.widgetWithText(AppBar, '保存搭配'), findsOneWidget);
     await tester.tap(find.text('保存搭配'));
     await tester.pumpAndSettle();
     expect(saved?['name'], '新搭配');

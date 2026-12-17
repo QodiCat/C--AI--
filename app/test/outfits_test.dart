@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ai_closet_app/core/network/api_client.dart';
+import 'package:ai_closet_app/core/theme/app_theme.dart';
 import 'package:ai_closet_app/features/outfits/presentation/my_outfits_page.dart';
 import 'package:ai_closet_app/features/outfits/presentation/outfit_editor_page.dart';
 import 'package:ai_closet_app/features/outfits/presentation/outfit_images.dart';
@@ -38,6 +39,65 @@ void main() {
   http.Response response(dynamic data) =>
       http.Response(jsonEncode({'success': true, 'data': data}), 200,
           headers: {'content-type': 'application/json; charset=utf-8'});
+
+  testWidgets(
+      'save stays at the top right while scrolling and reports errors in place',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final client = ApiClient(
+        baseUrl: 'http://localhost',
+        httpClient: MockClient((request) async {
+          if (request.method == 'GET') {
+            return response([
+              for (var i = 0; i < 56; i++) {...items.first, 'id': 'shirt-$i'},
+            ]);
+          }
+          return http.Response(
+              '{"success":false,"error":{"message":"save failed"}}', 500);
+        }));
+    await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+            body: Builder(
+                builder: (context) => TextButton(
+                      onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) =>
+                                  OutfitEditorPage(client: client))),
+                      child: const Text('手动添加'),
+                    )))));
+    await tester.tap(find.text('手动添加'));
+    await tester.pumpAndSettle();
+    final save = find.text('保存搭配');
+    final position = tester.getCenter(save);
+    expect(position.dx, greaterThan(tester.getRect(find.text('手动添加搭配')).right));
+    expect(find.widgetWithText(AppBar, '保存搭配'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, '搭配名称（必填）'), '周末出游');
+    await tester.enterText(find.widgetWithText(TextField, '分类（必填）'), '休闲');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('请至少选择两件单品'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    for (final i in [2, 3]) {
+      final item = find.byKey(ValueKey('outfit-item-shirt-$i'));
+      await Scrollable.ensureVisible(tester.element(item), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('显示更多（剩余 44 件）').hitTestable(), findsNothing);
+    expect(find.text('搭配名称（必填）').hitTestable(), findsNothing);
+    expect(tester.getCenter(save), position);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('save failed'), findsOneWidget);
+    expect(save.hitTestable(), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsNWidgets(2));
+  });
 
   testWidgets('filter garments and expand results', (tester) async {
     final client = ApiClient(
@@ -143,18 +203,21 @@ void main() {
     await tester.enterText(category, '通勤');
     await tapVisible(find.byKey(const ValueKey('outfit-item-shirt')));
     await tapVisible(find.byKey(const ValueKey('outfit-item-pants')));
-    await tapVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
     expectFieldError(name, '请填写搭配名称');
 
     await tester.enterText(name, '春日出游');
     await tester.enterText(category, '   ');
-    await tapVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
     expect(find.text('请填写搭配名称'), findsNothing);
     expectFieldError(category, '请选择或填写分类');
 
     await tapVisible(find.widgetWithText(ActionChip, '周末'));
     expect(find.text('请选择或填写分类'), findsNothing);
-    await tapVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
     expect(posts.single['category'], '周末');
     expect(posts.single['itemIds'], ['shirt', 'pants']);
   });
@@ -194,7 +257,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('outfit-item-pants')));
     await tester.pumpAndSettle();
     expect(find.text('已选择 2 件'), findsOneWidget);
-    await tester.ensureVisible(find.text('保存搭配'));
     await tester.tap(find.text('保存搭配'));
     await tester.pumpAndSettle();
     expect(saved?['name'], '我的通勤搭配');

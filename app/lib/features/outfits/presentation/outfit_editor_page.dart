@@ -44,7 +44,6 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
   }
 
   bool saving = false;
-  String? error;
   @override
   void dispose() {
     scrollController.dispose();
@@ -58,23 +57,22 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
   }
 
   Future<void> save() async {
+    if (saving) return;
+    FocusScope.of(context).unfocus();
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.removeCurrentSnackBar();
     if (nameError != null || categoryError != null) {
-      setState(() {
-        showFieldErrors = true;
-        error = null;
-      });
+      setState(() => showFieldErrors = true);
       scrollController.animateTo(0,
           duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       return;
     }
     if (selected.length < (creating ? 2 : 1)) {
-      setState(() => error = creating ? '请至少选择两件单品' : '请至少保留一件单品');
+      messenger.showSnackBar(
+          SnackBar(content: Text(creating ? '请至少选择两件单品' : '请至少保留一件单品')));
       return;
     }
-    setState(() {
-      saving = true;
-      error = null;
-    });
+    setState(() => saving = true);
     try {
       final body = {
         'name': name.text.trim(),
@@ -92,7 +90,9 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
       }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -100,7 +100,22 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: Text(creating ? '手动添加搭配' : '编辑搭配')),
+      appBar: AppBar(
+        title: Text(creating ? '手动添加搭配' : '编辑搭配'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(88, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              onPressed: saving ? null : save,
+              child: Text(saving ? '保存中…' : '保存搭配'),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
           controller: scrollController,
           padding: const EdgeInsets.all(20),
@@ -252,12 +267,5 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
                           )),
                       ]);
                 }),
-            if (error != null)
-              Text(error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            const SizedBox(height: 16),
-            FilledButton(
-                onPressed: saving ? null : save,
-                child: Text(saving ? '保存中…' : '保存搭配')),
           ]));
 }
