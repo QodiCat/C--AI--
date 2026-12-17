@@ -29,6 +29,7 @@
 | app/ | 开发 | `flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8080` | 命令存在；需 app/.env，本次不启动 |
 | app/ | 验证 | `flutter analyze --no-pub`、`flutter test --no-pub` | 本次结果见 testing.md |
 | app/ | 浏览器缓存测试 | `flutter test --no-pub --platform chrome test/browser/wardrobe_cache_browser.dart` | 需 Chrome 或设置 CHROME_EXECUTABLE，单独运行 |
+| 根目录 | Android 版本管理 | `python3 tools/android_version.py check`、`python3 -m unittest tools.tests.test_android_version` | patch、minor、major 递增版本，核对本地标签和历史包，见[发布记录](../app/CHANGELOG.md) |
 | app/、项目根目录 | 构建 | app/ 执行 `flutter build web --release`；根目录执行 `bash tools/build_apk.sh` | Android 版本取自 app/pubspec.yaml，产物带版本名，详见 testing.md |
 
 WSL 使用 Linux Flutter，不能调用 `/mnt/d/flutter` 的 Windows 脚本。当前环境 Linux SDK 位于 `$HOME/snap/flutter/common/flutter/bin`；Go Snap 包装器受限时可使用 `/snap/go/current/bin/go`。这些路径是当前环境事实，不是所有开发者的固定要求。

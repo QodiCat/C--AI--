@@ -119,3 +119,9 @@ python3 tools/update_backend.py --dry-run 通过，未连接服务器。无 Go/D
 
 - Flutter analyze --no-pub 无问题，flutter test --no-pub 54 项通过。根目录执行 `python3 -m unittest tools.tests.test_configure_brand` 四项通过，覆盖脚本重复执行、权限与标识符保留、资源尺寸、Web 主屏幕和异常模板。初测发现 Python 3.8 不支持 removesuffix，改用兼容写法后复验通过。
 - 本地生成 Android、Web 平台资源。flutter build apk --debug --no-pub 通过，aapt dump badging 核对名称「衣序」和原包名，解包核对五档 PNG、自适应图标与登录页资源。未递增版本、未发布。iOS 未生成正式工程，在临时目录用 Flutter 模板验证 19 个图标槽位，未构建 iOS 或真机验收。
+
+## 2026-12-17 衣序 Android 1.0.0
+
+- `python3 tools/android_version.py major` 从 0.1.0+4 生成 1.0.0+5。版本和品牌工具共 10 项单测通过，覆盖递增、非法值、旧包、归档、标签及重复和回退版本。Flutter analyze 无问题，54 项 Flutter 测试通过。
+- `bash -n tools/build_apk.sh` 和通用 APK release 构建通过。aapt 确认衣序 1.0.0、构建号 5、minSdk 24、targetSdk 36 和三种 ABI。apksigner 验证 v2 签名，包名和调试证书与五份归档包一致。核对包内公开配置与上一版一致、登录图标及 ZIP 完整性。重复打包已拦截，SHA-256 未改变，见[发布记录](../app/CHANGELOG.md)。
+- 个人安装包仍使用 HTTP 后端。未连接后端、真机安装或上架。归档路径为 app/build/installers/archive/，此前同目录旧包的原始路径仅作历史记录。

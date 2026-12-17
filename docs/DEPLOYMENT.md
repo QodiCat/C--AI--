@@ -326,22 +326,40 @@ signingConfig = signingConfigs.getByName("release")
 
 ### F. 构建、检查并安装 APK
 
-Android 版本只在 `app/pubspec.yaml` 的 `version` 字段维护。以 `0.1.0+3` 为例，`0.1.0` 是手机显示的版本，`3` 是 Android 用来判断更新顺序的构建号。每次对外交付前，将构建号提高到超过所有已发包的值，包括其它机器发出的包，再把版本变更提交到 Git。可以只递增构建号；更改显示版本时也要递增构建号。发布脚本直接读取该字段，避免通过命令行单独覆盖版本。
+从衣序 1.0.0 起，每次交付都递增显示版本和 Android 构建号。唯一的版本配置是 `app/pubspec.yaml` 中的 `version`。例如 `1.0.0+5` 在手机上显示 1.0.0，构建号 5 接续历史最高值 4。过往变更和文件校验值见[发布记录](../app/CHANGELOG.md)。
 
-本机依赖就绪后，从项目根目录执行：
+在根目录按本次变更选择一条命令。脚本会更新版本配置并打印结果。已递增版本时直接进入检查，无需重复运行。
+
+| 变更 | 命令 | 从 1.0.0+5 升级的结果 |
+| --- | --- | --- |
+| 修复问题 | `python3 tools/android_version.py patch` | 1.0.1+6 |
+| 新增兼容功能 | `python3 tools/android_version.py minor` | 1.1.0+6 |
+| 重大或不兼容变更 | `python3 tools/android_version.py major` | 2.0.0+6 |
+
+先核对本机有最新发布标签和其他机器发包记录。版本检查会读取本地 `vX.Y.Z` 标签所指提交中的 pubspec 和安装包目录（含 archive），拒绝无效、重复或回退的版本与构建号。脚本不访问远端。清理 build 前将需要留存的 APK 和校验文件另行备份。
+
+本机依赖就绪后，从项目根目录执行以下命令。
 
 ```bash
+python3 tools/android_version.py check
+python3 -m unittest tools.tests.test_android_version tools.tests.test_configure_brand
 (cd app && flutter analyze --no-pub && flutter test --no-pub)
 bash tools/build_apk.sh
 ```
 
-脚本将通用安装包保存为 `app/build/installers/ai-closet-<版本>+<构建号>-server.apk` 并打印实际路径。目录中已有相同或更高构建号的命名产物时，脚本会拒绝构建；旧安装包可继续留作历史记录。Flutter 的 `app-release.apk` 是本次编译的中间交付路径，每次编译都可能覆盖，发包时请使用带版本的文件。
+脚本使用 Android SDK build-tools 的 apksigner 和 aapt 验证签名有效性、版本名称和构建号，将通用包和 SHA-256 校验文件写入 `app/build/installers/`，历史包移入该目录下的 `archive/`。仅交付带版本的 `yixu-<版本>+<构建号>.apk`。根据实际文件名执行校验。
+
+```bash
+(cd app/build/installers && sha256sum -c yixu-1.0.0+5.apk.sha256)
+```
+
+核对签名身份后，在发布记录写明版本、日期、变更和 SHA-256，连同版本配置及对应源码提交。在该提交上创建带说明的本地标签，例如 `git tag -a v1.0.0 -m "衣序 Android 1.0.0+5"`。已发布标签不可复用。APK 和私密签名材料不提交。
 
 把这个 APK 传到手机，用系统文件管理器打开，按系统提示允许该来源安装。也可启用 USB 调试，在有权限访问手机的电脑上执行：
 
 ```bash
 adb devices
-adb install -r app/build/installers/ai-closet-0.1.0+3-server.apk
+adb install -r app/build/installers/yixu-1.0.0+5.apk
 ```
 
 adb install 命令在项目根运行，示例文件名替换为脚本实际输出；WSL 未连接 USB 手机时可在 Windows 上用 adb 并使用 Windows 可访问的 APK 路径。`-r` 仍要求签名/包名兼容，不能解决签名冲突。
@@ -349,7 +367,7 @@ adb install 命令在项目根运行，示例文件名替换为脚本实际输�
 在 Android SDK build-tools 目录找到 apksigner，可执行以下只读校验，路径以本机实际目录为准：
 
 ```bash
-apksigner verify --verbose --print-certs app/build/installers/ai-closet-0.1.0+3-server.apk
+apksigner verify --verbose --print-certs app/build/installers/yixu-1.0.0+5.apk
 ```
 
 该命令假定 apksigner 已加入 PATH，且在项目根运行。核对签名证书指纹与自己的发布密钥一致；仅看到验证通过，不能证明用了正确发布密钥。
@@ -363,8 +381,8 @@ apksigner verify --verbose --print-certs app/build/installers/ai-closet-0.1.0+3-
 | 后续变化 | 操作 |
 | --- | --- |
 | 仅兼容的后端改动 | 数据结构有变时先备份，再运行后端更新脚本 |
-| Flutter 页面、标签统计、客户端逻辑改动 | 递增构建号，重新打 APK 并安装 |
-| API_BASE_URL 改动 | 修改 app/.env，重新打 APK 并安装 |
+| Flutter 页面、标签统计、客户端逻辑改动 | 递增显示版本和构建号，重新打 APK 并安装 |
+| API_BASE_URL 改动 | 修改 app/.env，递增显示版本和构建号后重新打 APK 并安装 |
 | 双端或接口不兼容改动 | 按兼容性安排更新顺序；本轮先更新后端，再更新 APK |
 | 服务器 .env 配置改动 | 重启后端使配置生效；不把密钥打进 APK |
 
