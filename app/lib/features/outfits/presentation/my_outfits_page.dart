@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/app_config.dart';
-import '../../today_recommendation/presentation/today_recommendation_page.dart';
 import 'outfit_images.dart';
 import 'outfit_editor_page.dart';
 
@@ -41,16 +40,6 @@ class _MyOutfitsPageState extends State<MyOutfitsPage> {
     }
   }
 
-  Future<void> add(bool ai) async {
-    await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ai
-            ? Scaffold(
-                appBar: AppBar(title: const Text('今日 AI 搭配')),
-                body: TodayRecommendationPage(client: client))
-            : OutfitEditorPage(client: client, categories: categories)));
-    if (mounted) await load();
-  }
-
   List<String> get categories => (outfits ?? [])
       .map((outfit) => outfit['category'] as String? ?? '')
       .where((category) => category.isNotEmpty)
@@ -58,7 +47,7 @@ class _MyOutfitsPageState extends State<MyOutfitsPage> {
       .toList()
     ..sort();
 
-  Future<void> edit(Map<String, dynamic> outfit) async {
+  Future<void> openEditor([Map<String, dynamic>? outfit]) async {
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => OutfitEditorPage(
           client: client, outfit: outfit, categories: categories),
@@ -104,26 +93,19 @@ class _MyOutfitsPageState extends State<MyOutfitsPage> {
           child: ListView(padding: const EdgeInsets.all(20), children: [
             Text('我的搭配', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 16),
-            Wrap(spacing: 12, children: [
-              FilledButton.icon(
-                  onPressed: () => add(false),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                  onPressed: () => openEditor(),
                   icon: const Icon(Icons.add),
                   label: const Text('手动添加')),
-              OutlinedButton.icon(
-                  onPressed: () => add(true),
-                  icon: const Icon(Icons.auto_awesome),
-                  label: const Text('今日 AI 搭配')),
-            ]),
+            ),
             const SizedBox(height: 16),
             Wrap(spacing: 8, runSpacing: 8, children: [
               ChoiceChip(
                   label: const Text('全部'),
                   selected: filter == null,
                   onSelected: (_) => setState(() => filter = null)),
-              ChoiceChip(
-                  label: const Text('未分类'),
-                  selected: filter == '',
-                  onSelected: (_) => setState(() => filter = '')),
               ...categories.map((category) => ChoiceChip(
                   label: Text(category),
                   selected: filter == category,
@@ -140,12 +122,13 @@ class _MyOutfitsPageState extends State<MyOutfitsPage> {
             if (outfits?.isEmpty == true)
               const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Text('还没有搭配，选择衣物组合或让 AI 帮你生成。')),
+                  child: Text('还没有搭配，点击「手动添加」创建第一套搭配。')),
             ...?outfits
                 ?.where(
                     (o) => filter == null || (o['category'] ?? '') == filter)
                 .map((raw) {
               final outfit = raw as Map<String, dynamic>;
+              final category = outfit['category'] as String? ?? '';
               return Card(
                   child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -160,12 +143,8 @@ class _MyOutfitsPageState extends State<MyOutfitsPage> {
                             Text(outfit['source'] == 'manual'
                                 ? '手动搭配'
                                 : 'AI 搭配'),
-                            Chip(
-                                label: Text((outfit['category'] as String?)
-                                            ?.isNotEmpty ==
-                                        true
-                                    ? outfit['category'] as String
-                                    : '未分类')),
+                            if (category.isNotEmpty)
+                              Chip(label: Text(category)),
                             Text([
                               outfit['scene'],
                               outfit['style'],
@@ -180,7 +159,7 @@ class _MyOutfitsPageState extends State<MyOutfitsPage> {
                                   key: ValueKey("edit-${outfit['id']}"),
                                   onPressed: deleting.contains(outfit['id'])
                                       ? null
-                                      : () => edit(outfit),
+                                      : () => openEditor(outfit),
                                   icon: const Icon(Icons.edit_outlined),
                                   label: const Text('编辑')),
                               TextButton.icon(

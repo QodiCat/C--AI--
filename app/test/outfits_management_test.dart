@@ -14,6 +14,35 @@ http.Response response(dynamic data) =>
 
 void main() {
   testWidgets(
+      'manual entry and all outfits remain available without a category',
+      (tester) async {
+    final client = ApiClient(
+        baseUrl: 'http://localhost',
+        httpClient: MockClient((request) async {
+          if (request.url.path == '/items') return response([]);
+          return response([
+            {'id': 'a', 'name': '日常搭配', 'category': '', 'itemIds': '[]'},
+            {'id': 'b', 'name': '正装搭配', 'category': '重要场合', 'itemIds': '[]'},
+          ]);
+        }));
+    await tester.pumpWidget(MaterialApp(home: MyOutfitsPage(client: client)));
+    await tester.pumpAndSettle();
+    expect(find.text('今日 AI 搭配'), findsNothing);
+    expect(find.text('未分类'), findsNothing);
+    expect(find.text('日常搭配'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, '重要场合'));
+    await tester.pumpAndSettle();
+    expect(find.text('日常搭配'), findsNothing);
+    expect(find.text('正装搭配'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, '全部'));
+    await tester.pumpAndSettle();
+    expect(find.text('日常搭配'), findsOneWidget);
+    await tester.tap(find.text('手动添加'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OutfitEditorPage), findsOneWidget);
+  });
+
+  testWidgets(
       'categories filter outfits and deletion needs explicit confirmation',
       (tester) async {
     bool deleted = false;
