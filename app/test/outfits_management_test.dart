@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ai_closet_app/core/network/api_client.dart';
+import 'package:ai_closet_app/core/theme/app_theme.dart';
 import 'package:ai_closet_app/features/outfits/presentation/my_outfits_page.dart';
 import 'package:ai_closet_app/features/outfits/presentation/outfit_editor_page.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,67 @@ http.Response response(dynamic data) =>
         headers: {'content-type': 'application/json; charset=utf-8'});
 
 void main() {
+  testWidgets('compact outfit headers and independent collapsed cards',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var itemLoads = 0;
+    final client = ApiClient(
+        baseUrl: 'http://localhost',
+        httpClient: MockClient((request) async {
+          if (request.url.path == '/items') {
+            itemLoads++;
+            return response([]);
+          }
+          return response([
+            {
+              'id': 'coat',
+              'name': '大衣马甲衬衫叠穿',
+              'source': 'manual',
+              'category': '重要场合',
+              'scene': '约会',
+              'itemIds': '[]',
+            },
+            {'id': 'other', 'name': '另一套搭配', 'scene': '通勤', 'itemIds': '[]'},
+          ]);
+        }));
+    await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(), home: MyOutfitsPage(client: client)));
+    await tester.pumpAndSettle();
+
+    final title = find.text('大衣马甲衬衫叠穿');
+    final tag = find.widgetWithText(Chip, '重要场合');
+    final add = tester.getCenter(find.text('手动添加'));
+    final heading = tester.getCenter(find.text('我的搭配'));
+    expect(add.dx, greaterThan(heading.dx));
+    expect(add.dy, closeTo(heading.dy, 2));
+    expect(tester.getCenter(tag).dx, greaterThan(tester.getCenter(title).dx));
+    expect(tester.getCenter(tag).dy, closeTo(tester.getCenter(title).dy, 2));
+    expect(itemLoads, 0);
+    expect(find.text('约会'), findsNothing);
+    expect(find.text('编辑'), findsNothing);
+    expect(find.text('删除'), findsNothing);
+
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(itemLoads, 1);
+    expect(find.text('手动搭配'), findsNothing);
+    expect(find.text('约会'), findsOneWidget);
+    expect(find.text('通勤'), findsNothing);
+    expect(find.byKey(const ValueKey('edit-coat')), findsOneWidget);
+    expect(find.byKey(const ValueKey('delete-coat')), findsOneWidget);
+
+    await tester.tap(find.text('另一套搭配'));
+    await tester.pumpAndSettle();
+    expect(find.text('约会'), findsOneWidget);
+    expect(find.text('通勤'), findsOneWidget);
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(find.text('约会'), findsNothing);
+    expect(find.text('通勤'), findsOneWidget);
+    expect(tag, findsOneWidget);
+  });
+
   testWidgets(
       'manual entry and all outfits remain available without a category',
       (tester) async {
@@ -74,6 +136,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('上班搭配'), findsNothing);
     expect(find.text('周末搭配'), findsOneWidget);
+    await tester.tap(find.text('周末搭配'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('delete-weekend')));
     await tester.tap(find.byKey(const ValueKey('delete-weekend')));
     await tester.pumpAndSettle();

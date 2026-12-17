@@ -91,6 +91,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: MyOutfitsPage(client: client)));
     await tester.pumpAndSettle();
     expect(find.text('通勤组合'), findsOneWidget);
+    expect(find.byType(GarmentImage), findsNothing);
+    await tester.tap(find.text('通勤组合'));
+    await tester.pumpAndSettle();
     for (final name in ['白衬衫', '黑裤子', '运动鞋', '单品已删除']) {
       expect(find.text(name), findsOneWidget);
     }

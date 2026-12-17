@@ -91,16 +91,17 @@ class _MyOutfitsPageState extends State<MyOutfitsPage> {
       body: RefreshIndicator(
           onRefresh: load,
           child: ListView(padding: const EdgeInsets.all(20), children: [
-            Text('我的搭配', style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton.icon(
+            Row(children: [
+              Expanded(
+                  child: Text('我的搭配',
+                      style: Theme.of(context).textTheme.headlineMedium)),
+              const SizedBox(width: 8),
+              FilledButton.icon(
                   onPressed: () => openEditor(),
                   icon: const Icon(Icons.add),
                   label: const Text('手动添加')),
-            ),
-            const SizedBox(height: 16),
+            ]),
+            const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
               ChoiceChip(
                   label: const Text('全部'),
@@ -126,51 +127,69 @@ class _MyOutfitsPageState extends State<MyOutfitsPage> {
             ...?outfits
                 ?.where(
                     (o) => filter == null || (o['category'] ?? '') == filter)
-                .map((raw) {
-              final outfit = raw as Map<String, dynamic>;
-              final category = outfit['category'] as String? ?? '';
-              return Card(
-                  child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                                (outfit['name'] as String?)?.isNotEmpty == true
-                                    ? outfit['name'] as String
-                                    : '未命名搭配',
-                                style: Theme.of(context).textTheme.titleLarge),
-                            Text(outfit['source'] == 'manual'
-                                ? '手动搭配'
-                                : 'AI 搭配'),
-                            if (category.isNotEmpty)
-                              Chip(label: Text(category)),
-                            Text([
-                              outfit['scene'],
-                              outfit['style'],
-                              outfit['season']
-                            ].where((v) => v != null && v != '').join(' · ')),
-                            const SizedBox(height: 12),
-                            OutfitImages(
-                                ids: outfitItemIds(outfit['itemIds']),
-                                catalog: catalog),
-                            Wrap(spacing: 8, children: [
-                              TextButton.icon(
-                                  key: ValueKey("edit-${outfit['id']}"),
-                                  onPressed: deleting.contains(outfit['id'])
-                                      ? null
-                                      : () => openEditor(outfit),
-                                  icon: const Icon(Icons.edit_outlined),
-                                  label: const Text('编辑')),
-                              TextButton.icon(
-                                  key: ValueKey("delete-${outfit['id']}"),
-                                  onPressed: deleting.contains(outfit['id'])
-                                      ? null
-                                      : () => remove(outfit),
-                                  icon: const Icon(Icons.delete_outline),
-                                  label: const Text('删除')),
-                            ]),
-                          ])));
-            }),
+                .map((raw) => buildOutfitCard(raw as Map<String, dynamic>)),
           ])));
+
+  Widget buildOutfitCard(Map<String, dynamic> outfit) {
+    final id = outfit['id'] as String;
+    final name = outfit['name'] as String? ?? '';
+    final category = outfit['category'] as String? ?? '';
+    final details = [
+      if (outfit['source'] != null && outfit['source'] != 'manual') 'AI 搭配',
+      outfit['scene'],
+      outfit['style'],
+      outfit['season'],
+    ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
+
+    return Card(
+      key: PageStorageKey('outfit-$id'),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        tilePadding: const EdgeInsets.only(left: 16, right: 12),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Row(children: [
+          Expanded(
+            child: Text(name.isEmpty ? '未命名搭配' : name,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+          ),
+          if (category.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 112),
+              child: Chip(
+                  label: Text(category,
+                      maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ),
+          ],
+        ]),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        expandedAlignment: Alignment.centerLeft,
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        children: [
+          if (details.isNotEmpty) ...[
+            Text(details),
+            const SizedBox(height: 12),
+          ],
+          OutfitImages(ids: outfitItemIds(outfit['itemIds']), catalog: catalog),
+          Wrap(spacing: 8, children: [
+            TextButton.icon(
+                key: ValueKey('edit-$id'),
+                onPressed:
+                    deleting.contains(id) ? null : () => openEditor(outfit),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('编辑')),
+            TextButton.icon(
+                key: ValueKey('delete-$id'),
+                onPressed: deleting.contains(id) ? null : () => remove(outfit),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('删除')),
+          ]),
+        ],
+      ),
+    );
+  }
 }
