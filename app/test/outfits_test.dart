@@ -100,6 +100,65 @@ void main() {
     expect(find.byType(GarmentImage), findsNWidgets(3));
   });
 
+  testWidgets(
+      'manual creation rejects blank name or category and accepts a category chip',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final posts = <Map<String, dynamic>>[];
+    final client = ApiClient(
+        baseUrl: 'http://localhost',
+        httpClient: MockClient((request) async {
+          if (request.method == 'GET') return response(items);
+          posts.add(jsonDecode(request.body) as Map<String, dynamic>);
+          return response({'id': 'new-outfit'});
+        }));
+    await tester.pumpWidget(MaterialApp(
+        home: OutfitEditorPage(client: client, categories: const ['周末'])));
+    await tester.pumpAndSettle();
+
+    Future<void> tapVisible(Finder target) async {
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+          target, find.byType(ListView), const Offset(0, -250));
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    void expectFieldError(Finder field, String message) {
+      expect(field.hitTestable(), findsOneWidget);
+      final error = find.text(message);
+      expect(error, findsOneWidget);
+      final viewport = tester.getRect(find.byType(ListView));
+      expect(viewport.contains(tester.getCenter(error)), isTrue);
+      expect(posts, isEmpty);
+    }
+
+    final name = find.widgetWithText(TextField, '搭配名称（必填）');
+    final category = find.widgetWithText(TextField, '分类（必填）');
+    final save = find.text('保存搭配');
+    await tester.enterText(name, '   ');
+    await tester.enterText(category, '通勤');
+    await tapVisible(find.byKey(const ValueKey('outfit-item-shirt')));
+    await tapVisible(find.byKey(const ValueKey('outfit-item-pants')));
+    await tapVisible(save);
+    expectFieldError(name, '请填写搭配名称');
+
+    await tester.enterText(name, '春日出游');
+    await tester.enterText(category, '   ');
+    await tapVisible(save);
+    expect(find.text('请填写搭配名称'), findsNothing);
+    expectFieldError(category, '请选择或填写分类');
+
+    await tapVisible(find.widgetWithText(ActionChip, '周末'));
+    expect(find.text('请选择或填写分类'), findsNothing);
+    await tapVisible(save);
+    expect(posts.single['category'], '周末');
+    expect(posts.single['itemIds'], ['shirt', 'pants']);
+  });
+
   testWidgets('manual outfit saves precisely the selected garments',
       (tester) async {
     Map<String, dynamic>? saved;
@@ -114,7 +173,9 @@ void main() {
     await tester
         .pumpWidget(MaterialApp(home: OutfitEditorPage(client: client)));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, '我的通勤搭配');
+    await tester.enterText(
+        find.widgetWithText(TextField, '搭配名称（必填）'), ' 我的通勤搭配 ');
+    await tester.enterText(find.widgetWithText(TextField, '分类（必填）'), ' 通勤 ');
     tester.testTextInput.hide();
     await tester.pump();
     await Scrollable.ensureVisible(
@@ -137,6 +198,10 @@ void main() {
     await tester.tap(find.text('保存搭配'));
     await tester.pumpAndSettle();
     expect(saved?['name'], '我的通勤搭配');
+    expect(saved?['category'], '通勤');
+    for (final field in ['scene', 'style', 'season']) {
+      expect(saved?[field], isEmpty);
+    }
     expect(saved?['itemIds'], ['shirt', 'pants']);
   });
 }

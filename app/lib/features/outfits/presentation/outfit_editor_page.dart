@@ -32,10 +32,22 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
   static const pageSize = 12;
   int limit = pageSize;
 
+  final scrollController = ScrollController();
+  bool get creating => widget.outfit == null;
+  bool showFieldErrors = false;
+  String? get nameError => name.text.trim().isEmpty ? '请填写搭配名称' : null;
+  String? get categoryError {
+    final value = category.text.trim();
+    if (creating && value.isEmpty) return '请选择或填写分类';
+    if (value.length > 50) return '分类名称最多 50 个字符';
+    return null;
+  }
+
   bool saving = false;
   String? error;
   @override
   void dispose() {
+    scrollController.dispose();
     search.dispose();
     name.dispose();
     scene.dispose();
@@ -46,10 +58,17 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
   }
 
   Future<void> save() async {
-    if (name.text.trim().isEmpty ||
-        selected.length < (widget.outfit == null ? 2 : 1)) {
-      setState(() => error =
-          widget.outfit == null ? '填写搭配名称，并至少选择两件单品' : '填写搭配名称，并至少保留一件单品');
+    if (nameError != null || categoryError != null) {
+      setState(() {
+        showFieldErrors = true;
+        error = null;
+      });
+      scrollController.animateTo(0,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      return;
+    }
+    if (selected.length < (creating ? 2 : 1)) {
+      setState(() => error = creating ? '请至少选择两件单品' : '请至少保留一件单品');
       return;
     }
     setState(() {
@@ -65,11 +84,7 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
         'season': season.text.trim(),
         'itemIds': selected.toList(),
       };
-      if (category.text.trim().length > 50) {
-        setState(() => error = '分类名称最多 50 个字符');
-        return;
-      }
-      if (widget.outfit == null) {
+      if (creating) {
         await widget.client.post('/outfits', body: body);
       } else {
         await widget.client
@@ -85,153 +100,164 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: Text(widget.outfit == null ? '手动添加搭配' : '编辑搭配')),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
-        TextField(
-            controller: name,
-            enabled: !saving,
-            decoration: const InputDecoration(labelText: '搭配名称')),
-        TextField(
-            controller: scene,
-            enabled: !saving,
-            decoration: const InputDecoration(labelText: '场景（可选）')),
-        TextField(
-            controller: style,
-            enabled: !saving,
-            decoration: const InputDecoration(labelText: '风格（可选）')),
-        TextField(
-            controller: season,
-            enabled: !saving,
-            decoration: const InputDecoration(labelText: '季节（可选）')),
-        TextField(
-            controller: category,
-            enabled: !saving,
-            maxLength: 50,
-            decoration: const InputDecoration(
-                labelText: '分类（可自定义）', hintText: '例如：上班、周末、运动')),
-        if (widget.categories.isNotEmpty)
-          Wrap(
-              spacing: 8,
-              children: widget.categories
-                  .map((value) => ActionChip(
-                      label: Text(value),
-                      onPressed: saving
-                          ? null
-                          : () => setState(() => category.text = value)))
-                  .toList()),
-        const SizedBox(height: 16),
-        Text('已选择 ${selected.length} 件'),
-        if (selected.isNotEmpty)
-          OutfitImages(ids: selected.toList(), catalog: catalog),
-        const SizedBox(height: 16),
-        FutureBuilder<List<Map<String, dynamic>>>(
-            future: catalog.items(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) return const Text('衣橱加载失败，请返回重试');
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final items = snapshot.data!
-                  .where((item) =>
-                      item['managementStatus'] == 'normal' &&
-                          item['wearableStatus'] == 'wearable' ||
-                      selected.contains(item['id']))
-                  .toList();
-              final availableIds =
-                  snapshot.data!.map((item) => item['id']).toSet();
-              items.addAll(selected
-                  .where((id) => !availableIds.contains(id))
-                  .map((id) => <String, dynamic>{
-                        'id': id,
-                        'name': '已删除单品（点击移除）',
-                        'originalImageUrl': ''
-                      }));
-              if (items.isEmpty) return const Text('暂无可穿衣物，请先添加到衣橱。');
-              final terms =
-                  search.text.trim().toLowerCase().split(RegExp(r'\s+'));
-              final matches = items.where((item) {
-                final description = [
-                  item['name'],
-                  item['categoryLevel1'],
-                  item['categoryLevel2'],
-                  item['primaryColor'],
-                  item['secondaryColor'],
-                ].whereType<String>().join(' ').toLowerCase();
-                return terms.every(description.contains);
-              }).toList();
-              return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextField(
-                      controller: search,
-                      enabled: !saving,
-                      onChanged: (_) => setState(() => limit = pageSize),
-                      decoration: InputDecoration(
-                        labelText: '筛选衣物',
-                        hintText: '名称、分类、颜色，空格分隔',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: '清空筛选',
-                                icon: const Icon(Icons.clear),
-                                onPressed: () => setState(() {
-                                  search.clear();
-                                  limit = pageSize;
-                                }),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (matches.isEmpty) const Text('没有匹配的衣物，请换个关键词'),
-                    Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: matches.take(limit).map((item) {
-                          final id = item['id'] as String;
-                          return SizedBox(
-                              width: 130,
-                              child: Card(
-                                  color: selected.contains(id)
-                                      ? Theme.of(context)
-                                          .colorScheme
-                                          .secondaryContainer
-                                      : null,
-                                  child: InkWell(
-                                      key: ValueKey("outfit-item-$id"),
-                                      onTap: saving
-                                          ? null
-                                          : () => setState(() {
-                                                if (!selected.add(id)) {
-                                                  selected.remove(id);
-                                                }
-                                              }),
-                                      child: Padding(
-                                          padding: const EdgeInsets.all(8),
-                                          child: Column(children: [
-                                            GarmentImage(
-                                                item: item, catalog: catalog),
-                                            Text(item['name'] as String,
-                                                maxLines: 2),
-                                            Icon(selected.contains(id)
-                                                ? Icons.check_circle
-                                                : Icons.radio_button_unchecked)
-                                          ])))));
-                        }).toList()),
-                    if (matches.length > limit)
-                      Center(
-                          child: TextButton(
-                        onPressed: () => setState(() => limit += pageSize),
-                        child: Text('显示更多（剩余 ${matches.length - limit} 件）'),
-                      )),
-                  ]);
-            }),
-        if (error != null)
-          Text(error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        const SizedBox(height: 16),
-        FilledButton(
-            onPressed: saving ? null : save,
-            child: Text(saving ? '保存中…' : '保存搭配')),
-      ]));
+      appBar: AppBar(title: Text(creating ? '手动添加搭配' : '编辑搭配')),
+      body: ListView(
+          controller: scrollController,
+          padding: const EdgeInsets.all(20),
+          children: [
+            TextField(
+                controller: name,
+                enabled: !saving,
+                onChanged: showFieldErrors ? (_) => setState(() {}) : null,
+                decoration: InputDecoration(
+                    labelText: '搭配名称（必填）',
+                    errorText: showFieldErrors ? nameError : null)),
+            TextField(
+                controller: category,
+                enabled: !saving,
+                maxLength: 50,
+                onChanged: showFieldErrors ? (_) => setState(() {}) : null,
+                decoration: InputDecoration(
+                    labelText: creating ? '分类（必填）' : '分类（可选）',
+                    hintText: '可自定义，例如：上班、周末、运动',
+                    errorText: showFieldErrors ? categoryError : null)),
+            if (widget.categories.isNotEmpty)
+              Wrap(
+                  spacing: 8,
+                  children: widget.categories
+                      .map((value) => ActionChip(
+                          label: Text(value),
+                          onPressed: saving
+                              ? null
+                              : () => setState(() => category.text = value)))
+                      .toList()),
+            TextField(
+                controller: scene,
+                enabled: !saving,
+                decoration: const InputDecoration(labelText: '场景（可选）')),
+            TextField(
+                controller: style,
+                enabled: !saving,
+                decoration: const InputDecoration(labelText: '风格（可选）')),
+            TextField(
+                controller: season,
+                enabled: !saving,
+                decoration: const InputDecoration(labelText: '季节（可选）')),
+            const SizedBox(height: 16),
+            Text('已选择 ${selected.length} 件'),
+            if (selected.isNotEmpty)
+              OutfitImages(ids: selected.toList(), catalog: catalog),
+            const SizedBox(height: 16),
+            FutureBuilder<List<Map<String, dynamic>>>(
+                future: catalog.items(),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) return const Text('衣橱加载失败，请返回重试');
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final items = snapshot.data!
+                      .where((item) =>
+                          item['managementStatus'] == 'normal' &&
+                              item['wearableStatus'] == 'wearable' ||
+                          selected.contains(item['id']))
+                      .toList();
+                  final availableIds =
+                      snapshot.data!.map((item) => item['id']).toSet();
+                  items.addAll(selected
+                      .where((id) => !availableIds.contains(id))
+                      .map((id) => <String, dynamic>{
+                            'id': id,
+                            'name': '已删除单品（点击移除）',
+                            'originalImageUrl': ''
+                          }));
+                  if (items.isEmpty) return const Text('暂无可穿衣物，请先添加到衣橱。');
+                  final terms =
+                      search.text.trim().toLowerCase().split(RegExp(r'\s+'));
+                  final matches = items.where((item) {
+                    final description = [
+                      item['name'],
+                      item['categoryLevel1'],
+                      item['categoryLevel2'],
+                      item['primaryColor'],
+                      item['secondaryColor'],
+                    ].whereType<String>().join(' ').toLowerCase();
+                    return terms.every(description.contains);
+                  }).toList();
+                  return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextField(
+                          controller: search,
+                          enabled: !saving,
+                          onChanged: (_) => setState(() => limit = pageSize),
+                          decoration: InputDecoration(
+                            labelText: '筛选衣物',
+                            hintText: '名称、分类、颜色，空格分隔',
+                            prefixIcon: const Icon(Icons.search),
+                            suffixIcon: search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: '清空筛选',
+                                    icon: const Icon(Icons.clear),
+                                    onPressed: () => setState(() {
+                                      search.clear();
+                                      limit = pageSize;
+                                    }),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (matches.isEmpty) const Text('没有匹配的衣物，请换个关键词'),
+                        Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: matches.take(limit).map((item) {
+                              final id = item['id'] as String;
+                              return SizedBox(
+                                  width: 130,
+                                  child: Card(
+                                      color: selected.contains(id)
+                                          ? Theme.of(context)
+                                              .colorScheme
+                                              .secondaryContainer
+                                          : null,
+                                      child: InkWell(
+                                          key: ValueKey("outfit-item-$id"),
+                                          onTap: saving
+                                              ? null
+                                              : () => setState(() {
+                                                    if (!selected.add(id)) {
+                                                      selected.remove(id);
+                                                    }
+                                                  }),
+                                          child: Padding(
+                                              padding: const EdgeInsets.all(8),
+                                              child: Column(children: [
+                                                GarmentImage(
+                                                    item: item,
+                                                    catalog: catalog),
+                                                Text(item['name'] as String,
+                                                    maxLines: 2),
+                                                Icon(selected.contains(id)
+                                                    ? Icons.check_circle
+                                                    : Icons
+                                                        .radio_button_unchecked)
+                                              ])))));
+                            }).toList()),
+                        if (matches.length > limit)
+                          Center(
+                              child: TextButton(
+                            onPressed: () => setState(() => limit += pageSize),
+                            child: Text('显示更多（剩余 ${matches.length - limit} 件）'),
+                          )),
+                      ]);
+                }),
+            if (error != null)
+              Text(error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            const SizedBox(height: 16),
+            FilledButton(
+                onPressed: saving ? null : save,
+                child: Text(saving ? '保存中…' : '保存搭配')),
+          ]));
 }

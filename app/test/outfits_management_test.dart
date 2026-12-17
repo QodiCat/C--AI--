@@ -187,7 +187,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已选择 2 件'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(0), '新搭配');
-    await tester.enterText(find.byType(TextField).at(4), '周末');
+    await tester.enterText(find.widgetWithText(TextField, '分类（可选）'), '周末');
     tester.testTextInput.hide();
     await tester.pump();
     await Scrollable.ensureVisible(
