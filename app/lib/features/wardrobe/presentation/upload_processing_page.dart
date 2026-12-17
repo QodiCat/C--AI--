@@ -4,6 +4,7 @@ import "package:flutter/material.dart";
 import "../../../core/network/api_client.dart";
 import "../../../core/network/app_config.dart";
 import "../data/wardrobe_repository.dart";
+import "../models/wardrobe_item.dart";
 import "recognition_result_page.dart";
 
 class UploadProcessingPage extends StatefulWidget {
@@ -39,7 +40,7 @@ class _UploadProcessingPageState extends State<UploadProcessingPage> {
       final cutoutUrl =
           await _repository.resolveImage(candidate["cutoutImageUrl"] as String);
       if (!mounted) return;
-      Navigator.pushReplacement(
+      final saved = await Navigator.push<WardrobeItem>(
           context,
           MaterialPageRoute(
               builder: (_) => RecognitionResultPage(
@@ -47,6 +48,7 @@ class _UploadProcessingPageState extends State<UploadProcessingPage> {
                   originalImageUri: uri,
                   candidate: candidate,
                   cutoutUrl: cutoutUrl)));
+      if (mounted) Navigator.pop(context, saved);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {

@@ -44,3 +44,9 @@ wardrobe/models/garment_measurement.dart 管理上衣、裤子字段、位置、
 
 ## 2026-11-14 自定义标签统计
 wardrobe/models/wardrobe_tag_statistics.dart 统一解析 customTags 的 JSON 字符串/数组、去空白和单件去重、精确匹配与件数排序；presentation/wardrobe_tag_statistics_sheet.dart 负责统计面板。WardrobePage 复用已加载的本人衣物及既有筛选，统计先应用类型/季节/搜索/显示设置，最后独立应用标签选择。载入时校验标签数据，失败沿用错误/重试且禁用统计，不以空结果掩盖损坏数据。原添加方式卡片拆至 wardrobe_add_choice.dart，避免页面超过 500 行。后端契约与数据库无需变更。
+
+## 2026-12-17 衣物图片与底部导航
+
+- app_shell 使用按需创建的 IndexedStack 保留已访问页面。衣物、搭配、穿搭记录和衣橱显示设置保存后通知受影响的页面重新加载。仅查看详情返回时不重新拉取衣橱。
+- wardrobe/data 下的 ImageSignatures 负责临时签名，WardrobeImageLoader 共享 16 MiB 图片字节内存缓存、四个下载名额和两个缩图名额。图片与缩略图分别缓存。浏览器用 IndexedDB，原生应用用临时目录，各端持久缓存的图片字节上限为 128 MiB。命中时跳过签名和下载。存储失败输出错误类型，网络失败进入可重试状态。
+- 列表优先读取服务端缩略图，缺少时在本地等比缩放，长边最多 384 像素，保留透明背景。详情使用完整抠图或原图。外部更新图片内容时需更换对象地址。

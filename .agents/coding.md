@@ -22,3 +22,5 @@ Go 保持现有 cmd/internal/modules/infrastructure 分层，使用 gofmt；Dart
 [代码风格原始参考](../docs/优秀代码风格.md)保留一般原则与历史示例；具体项目规则以本文件为现行位置。
 
 天气使用高德地图；server/.env 配置 AMAP_API_KEY（Web 服务 Key）与 AMAP_BASE_URL（默认 https://restapi.amap.com），模板同步；WEATHER_BASE_URL 已停用，客户端无天气凭据。新增 geolocator 14.1.1 及平台依赖，保留既有依赖版本。生成平台后执行 tools/configure_location.py 配置原生定位权限；不提交本地生成的平台工程。
+
+浏览器图片缓存使用已锁定的 web 1.1.1 作为直接依赖，通过 dart.library.js_interop 条件导出。IndexedDB 和 JS 互操作限于浏览器适配文件，原生端继续使用 dart:io。图片标识使用稳定对象 URI，签名 URL 只用于临时下载。

@@ -9,7 +9,9 @@ import "item_editor_page.dart";
 import "wardrobe_image.dart";
 
 class ItemDetailPage extends StatefulWidget {
-  const ItemDetailPage({super.key, required this.item, this.repository});
+  const ItemDetailPage(
+      {super.key, required this.item, this.repository, this.onChanged});
+  final VoidCallback? onChanged;
   final WardrobeItem item;
   final WardrobeRepository? repository;
   @override
@@ -43,6 +45,7 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
             builder: (_) =>
                 ItemEditorPage(data: data, repository: repository)));
     if (updated != null && mounted) {
+      widget.onChanged?.call();
       setState(() => data.addAll(updated));
     }
   }
@@ -52,6 +55,7 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
     try {
       await repository.updateStatus(data["id"] as String, management, wearable);
       if (mounted) {
+        widget.onChanged?.call();
         setState(() {
           data["managementStatus"] = management;
           data["wearableStatus"] = wearable;
@@ -85,7 +89,10 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
     setState(() => saving = true);
     try {
       await repository.deleteItem(data["id"] as String);
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        widget.onChanged?.call();
+        Navigator.pop(context);
+      }
     } catch (e) {
       if (mounted) {
         setState(() => saving = false);

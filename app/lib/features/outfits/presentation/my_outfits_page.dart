@@ -6,7 +6,8 @@ import 'outfit_images.dart';
 import 'outfit_editor_page.dart';
 
 class MyOutfitsPage extends StatefulWidget {
-  const MyOutfitsPage({super.key, this.client});
+  const MyOutfitsPage({super.key, this.client, this.onChanged});
+  final VoidCallback? onChanged;
   final ApiClient? client;
   @override
   State<MyOutfitsPage> createState() => _MyOutfitsPageState();
@@ -52,7 +53,10 @@ class _MyOutfitsPageState extends State<MyOutfitsPage> {
       builder: (_) => OutfitEditorPage(
           client: client, outfit: outfit, categories: categories),
     ));
-    if (saved == true && mounted) await load();
+    if (saved == true && mounted) {
+      widget.onChanged?.call();
+      await load();
+    }
   }
 
   Future<void> remove(Map<String, dynamic> outfit) async {
@@ -75,7 +79,10 @@ class _MyOutfitsPageState extends State<MyOutfitsPage> {
     setState(() => deleting.add(id));
     try {
       await client.delete('/outfits/$id');
-      if (mounted) await load();
+      if (mounted) {
+        widget.onChanged?.call();
+        await load();
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)

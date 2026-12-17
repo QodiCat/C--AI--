@@ -11,6 +11,11 @@ class WardrobeItem {
   final String? imageUri;
   final Map<String, dynamic> data;
 
+  static String? thumbnailUri(Map<String, dynamic> data) {
+    final uri = data['thumbnailImageUrl'] as String?;
+    return uri != null && uri.isNotEmpty ? uri : null;
+  }
+
   static String? preferredImageUri(Map<String, dynamic> data) {
     final cutout = data["cutoutImageUrl"] as String?;
     final original = data["originalImageUrl"] as String?;

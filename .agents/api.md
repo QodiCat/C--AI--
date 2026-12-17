@@ -40,3 +40,7 @@ weather 返回 {latitude,longitude,date,time,timezone,source,city,adcode,weather
 ## 2026-11-14 单件衣物实测尺寸
 Item 新增 measurements 数字对象（非 JSON 字符串），单位 cm。POST/PATCH /items 接受可选 measurements：创建省略/null 默认 {}，编辑省略/null 保留；传对象整体替换，{} 清空，删除单项需在完整对象中省略该键。仅允许有限数字，0 < 值 ≤ 500；未知键、字符串、null 单项及越界返回 400 INVALID_REQUEST。归属隔离、数据库失败契约沿用衣物接口。
 上衣键：length（衣长）、shoulderWidth、chest、waist、hem、sleeveLength、centerBackSleeve、upperArm、armholeDepth、backWidth、cuff、collar、neckWidth、frontNeckDepth。裤子键：waist（共用）、hip、frontRise、backRise、thigh、outseam、inseam、knee、calf、legOpening。位置键：waistPosition（距肩颈点）、backWidthPosition（距后领中心）、hipPosition（距腰头）、kneePosition（距裆底）、calfPosition（距裤脚）。量法与用途由 Flutter garment_measurement.dart 目录提供。当前不以类别拒绝字段，切换分类不会自动删除已填写尺寸。
+
+## 2026-12-17 前端图片缓存
+
+Flutter 对 oss:// 图片使用 GET /uploads/oss-url，读取 data.url 和可选的 data.expiresInSeconds。剩余有效期不足 15 秒或未给有效时长时不复用签名。下载返回 401 或 403 时重新签名并重试一次。列表兼容可选的 thumbnailImageUrl；未返回时按 cutoutImageUrl、originalImageUrl 的顺序选择并本地缩图。未修改后端契约，当前工作区没有 server/ 源码，未确认线上返回缩略图。

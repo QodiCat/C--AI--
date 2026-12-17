@@ -10,7 +10,8 @@ import "../../../core/network/app_config.dart";
 import "../../auth/presentation/password_page.dart";
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, required this.onLogout});
+  const ProfilePage({super.key, required this.onLogout, this.onDisplayChanged});
+  final VoidCallback? onDisplayChanged;
   final VoidCallback onLogout;
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -281,11 +282,14 @@ class _ProfilePageState extends State<ProfilePage> {
                       subtitle: const Text("选择显示的衣物类型和季节"),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () async {
-                        await Navigator.of(context).push<bool>(
+                        final saved = await Navigator.of(context).push<bool>(
                             MaterialPageRoute(
                                 builder: (_) => WardrobeDisplaySettingsPage(
                                     repository:
                                         WardrobeDisplayRepository(client))));
+                        if (saved == true && mounted) {
+                          widget.onDisplayChanged?.call();
+                        }
                       }),
                   ListTile(
                       title: const Text("风格偏好"),

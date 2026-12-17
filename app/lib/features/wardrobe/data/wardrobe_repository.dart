@@ -1,3 +1,4 @@
+import 'image_signatures.dart';
 import "dart:typed_data";
 
 import "../../../core/network/api_client.dart";
@@ -52,13 +53,12 @@ class WardrobeRepository {
     return response["data"]["objectUri"] as String;
   }
 
-  Future<String?> resolveImage(String uri) async {
+  static final _signatures = ImageSignatures();
+
+  Future<String?> resolveImage(String uri, {bool refresh = false}) async {
     if (uri.isEmpty) return null;
-    if (!uri.startsWith("oss://")) return uri;
-    final response = await _apiClient.get(
-        Uri(path: "/uploads/oss-url", queryParameters: {"objectUri": uri})
-            .toString());
-    return response["data"]["url"] as String;
+    if (!uri.startsWith('oss://')) return uri;
+    return _signatures.resolve(_apiClient, uri, refresh: refresh);
   }
 
   Future<Map<String, dynamic>> recognizeImage(String imageUri) async {

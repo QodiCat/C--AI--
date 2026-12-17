@@ -4,7 +4,8 @@ import "../../../core/network/app_config.dart";
 import "../../outfits/presentation/outfit_images.dart";
 
 class WearHistoryPage extends StatefulWidget {
-  const WearHistoryPage({super.key});
+  const WearHistoryPage({super.key, this.onRecorded});
+  final VoidCallback? onRecorded;
   @override
   State<WearHistoryPage> createState() => _WearHistoryPageState();
 }
@@ -123,6 +124,7 @@ class _WearHistoryPageState extends State<WearHistoryPage> {
                                     "scene": "日常",
                                     "note": note.text.trim()
                                   });
+                                  if (mounted) widget.onRecorded?.call();
                                   if (dialogContext.mounted) {
                                     Navigator.pop(dialogContext);
                                   }

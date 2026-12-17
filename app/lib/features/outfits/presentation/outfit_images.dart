@@ -83,13 +83,15 @@ class GarmentImage extends StatelessWidget {
   final OutfitCatalog catalog;
   @override
   Widget build(BuildContext context) {
-    final uri = WardrobeItem.preferredImageUri(item);
+    final uri =
+        WardrobeItem.thumbnailUri(item) ?? WardrobeItem.preferredImageUri(item);
     return SizedBox(
       height: 100,
       width: 100,
       child: uri == null
           ? const Center(child: Icon(Icons.image_not_supported_outlined))
-          : WardrobeImage(uri: uri, repository: catalog.wardrobe),
+          : WardrobeImage(
+              uri: uri, thumbnail: true, repository: catalog.wardrobe),
     );
   }
 }

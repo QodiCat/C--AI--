@@ -29,7 +29,8 @@ class BatchRepository extends WardrobeRepository {
   }
 
   @override
-  Future<String?> resolveImage(String uri) async => null;
+  Future<String?> resolveImage(String uri, {bool refresh = false}) async =>
+      null;
 }
 
 void main() {

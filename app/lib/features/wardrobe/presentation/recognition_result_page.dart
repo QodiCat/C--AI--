@@ -1,3 +1,4 @@
+import "wardrobe_image.dart";
 import "../../../core/theme/app_theme.dart";
 import 'measurement_fields.dart';
 import "dart:typed_data";
@@ -123,8 +124,15 @@ class _RecognitionResultPageState extends State<RecognitionResultPage> {
                     ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: widget.cutoutUrl != null
-                            ? Image.network(widget.cutoutUrl!,
-                                width: 96, height: 110, fit: BoxFit.contain)
+                            ? SizedBox(
+                                width: 96,
+                                height: 110,
+                                child: WardrobeImage(
+                                  uri: widget.candidate['cutoutImageUrl']
+                                      as String,
+                                  repository: repository,
+                                  thumbnail: true,
+                                ))
                             : Image.memory(widget.image,
                                 width: 96, height: 110, fit: BoxFit.cover)),
                     const SizedBox(width: 14),

@@ -32,7 +32,10 @@ class WardrobeCard extends StatelessWidget {
                     color: item.tint,
                     child: item.imageUri != null
                         ? WardrobeImage(
-                            uri: item.imageUri!, repository: repository)
+                            uri: WardrobeItem.thumbnailUri(item.data) ??
+                                item.imageUri!,
+                            thumbnail: true,
+                            repository: repository)
                         : item.image != null
                             ? Image.memory(item.image!, fit: BoxFit.cover)
                             : Icon(item.icon,

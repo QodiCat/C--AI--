@@ -7,8 +7,9 @@ import "../data/today_recommendation_repository.dart";
 
 class TodayRecommendationPage extends StatefulWidget {
   const TodayRecommendationPage(
-      {super.key, this.client, this.locate = currentLocation});
+      {super.key, this.client, this.onSaved, this.locate = currentLocation});
   final ApiClient? client;
+  final VoidCallback? onSaved;
   final Future<Coordinates> Function() locate;
   @override
   State<TodayRecommendationPage> createState() =>
@@ -68,6 +69,7 @@ class _TodayRecommendationPageState extends State<TodayRecommendationPage> {
     try {
       await client.post("/ai/outfits/save",
           body: Map<String, dynamic>.from(candidates[look] as Map));
+      if (mounted) widget.onSaved?.call();
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text("已保存到我的搭配")));
@@ -87,6 +89,7 @@ class _TodayRecommendationPageState extends State<TodayRecommendationPage> {
     try {
       final saved = await client.post("/ai/outfits/save",
           body: Map<String, dynamic>.from(candidates[look] as Map));
+      if (mounted) widget.onSaved?.call();
       final date = conditions!["date"] as String;
       await client.post("/wear-logs", body: {
         "outfitId": saved["data"]["id"],
@@ -96,6 +99,7 @@ class _TodayRecommendationPageState extends State<TodayRecommendationPage> {
         "scene": recommendationScene
       });
       if (mounted) {
+        widget.onSaved?.call();
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text("已保存今天的穿搭记录")));
       }

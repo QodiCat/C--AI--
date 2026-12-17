@@ -4,6 +4,12 @@
 
 当前部署按用户确认：服务器 115.25.46.248、SSH 账号 qodi、Ubuntu 24.04、无管理员权限；运行目录 /home/qodi/ai-closet/server，API 端口 3000。公网 IP 于 2026-12-07 由用户确认变更，新地址的服务器本机和手机健康检查待验证。
 
+## 2026-12-17 Web 图片缓存验证
+
+在 app/ 运行 `flutter pub get`，现有 web 包改为直接依赖，锁定版本未变。安装 Chrome 后运行 `flutter test --no-pub --platform chrome test/browser/wardrobe_cache_browser.dart`，再执行 `flutter build web --release --no-pub`。无需修改数据库。浏览器需要能从前端来源通过 CORS 读取已签名的 OSS 对象，保持 Bucket 私有。
+
+在同一浏览器、站点和账号下验证衣橱、搭配和刷新。观察网络请求次数即可，勿复制签名链接。缓存命中后不再请求签名或图片，刷新仍需联网获取衣物列表和账号资料。清除站点数据会移除 IndexedDB 和登录状态。无痕浏览、空间不足或禁用站点存储时不能保证持久复用。没有服务端缩略图时首次仍需下载完整图片。
+
 ## 本机一条命令更新
 
 本机需 Python 3.8+、ssh、scp；服务器需 Python 3.8+、Go（允许 GOTOOLCHAIN=auto 下载项目要求工具链）、curl 可用于手动检查。服务器已有可用数据库及配置好的 ~/ai-closet/server/.env。

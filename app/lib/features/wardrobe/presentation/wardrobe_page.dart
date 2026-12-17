@@ -19,7 +19,8 @@ import "item_detail_page.dart";
 import "wardrobe_card.dart";
 
 class WardrobePage extends StatefulWidget {
-  const WardrobePage({super.key, this.client});
+  const WardrobePage({super.key, this.client, this.onItemsChanged});
+  final VoidCallback? onItemsChanged;
   final ApiClient? client;
   @override
   State<WardrobePage> createState() => _WardrobePageState();
@@ -115,7 +116,9 @@ class _WardrobePageState extends State<WardrobePage> {
       }).toList();
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => _buildPage(visibleItems);
+
+  Widget _buildPage(List<WardrobeItem> visible) => Scaffold(
           body:
               CustomScrollView(key: const ValueKey("wardrobe-page"), slivers: [
         SliverPadding(
@@ -130,7 +133,7 @@ class _WardrobePageState extends State<WardrobePage> {
                         style: Theme.of(context).textTheme.headlineMedium),
                     const SizedBox(height: 4),
                     Wrap(spacing: 10, runSpacing: 2, children: [
-                      Text("共 ${visibleItems.length} 件单品",
+                      Text("共 ${visible.length} 件单品",
                           style: const TextStyle(
                               fontSize: 12, fontWeight: FontWeight.w600)),
                       Text(display.summary,
@@ -202,7 +205,7 @@ class _WardrobePageState extends State<WardrobePage> {
               child: Center(
                   child: TextButton(
                       onPressed: _loadItems, child: Text(loadError!))))
-        else if (visibleItems.isEmpty)
+        else if (visible.isEmpty)
           SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
@@ -230,17 +233,22 @@ class _WardrobePageState extends State<WardrobePage> {
                       (context, i) => WardrobeCard(
                           compact: columns > 2,
                           repository: repository,
-                          item: visibleItems[i],
+                          item: visible[i],
                           onTap: () async {
+                            var changed = false;
                             await Navigator.push(
                                 context,
                                 MaterialPageRoute(
                                     builder: (_) => ItemDetailPage(
-                                        item: visibleItems[i],
+                                        item: visible[i],
+                                        onChanged: () => changed = true,
                                         repository: repository)));
-                            if (mounted) await _loadItems();
+                            if (mounted && changed) {
+                              widget.onItemsChanged?.call();
+                              await _loadItems();
+                            }
                           }),
-                      childCount: visibleItems.length),
+                      childCount: visible.length),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns,
                       childAspectRatio: .79,
@@ -399,18 +407,22 @@ class _WardrobePageState extends State<WardrobePage> {
       if (!mounted) return;
       if (photos.length == 1) {
         final photo = photos.first;
-        await Navigator.push<WardrobeItem>(
+        final saved = await Navigator.push<WardrobeItem>(
             context,
             MaterialPageRoute(
                 builder: (_) => UploadProcessingPage(
                     image: photo.bytes,
                     fileName: photo.name,
                     contentType: photo.contentType)));
+        if (saved == null) return;
       } else {
         await Navigator.push<void>(context,
             MaterialPageRoute(builder: (_) => BatchUploadPage(photos: photos)));
+        if (!photos.any((photo) => photo.saved)) return;
       }
-      if (mounted) await _loadItems();
+      if (!mounted) return;
+      widget.onItemsChanged?.call();
+      await _loadItems();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)

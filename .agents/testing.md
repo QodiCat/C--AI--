@@ -108,3 +108,9 @@ python3 tools/update_backend.py --dry-run 通过，未连接服务器。无 Go/D
 
 - Flutter analyze 无问题，Flutter test 40 项通过。新增缓存用例覆盖合并并发下载、缓存实例重建后读盘、容量回收以及下载失败后重试。首次测试受到本机 WebSocket 代理干扰，仅对重试命令去掉代理后通过。
 - Web release 和 Android release 构建通过。交付 `app/build/installers/ai-closet-0.1.0+4-server.apk`，已核对构建号 4、与 +3 相同的 debug 签名及包内 API 地址 http://115.25.46.248:3000。未执行真机滚动、真实 OSS 或服务器验收。
+
+## 2026-12-17 Web 图片缓存与切页验证
+
+- app/ 下 flutter pub get --offline 复用锁定版本。flutter analyze --no-pub 无问题，flutter test --no-pub 52 项通过。新增签名并发合并、过期、会话与账号隔离、并发上限、失败重试和切页保留测试。初测发现清理任务返回自身 Future 导致请求超时，改为仅移除条目后复验通过。
+- 单独运行 `flutter test --no-pub --platform chrome test/browser/wardrobe_cache_browser.dart`。两项测试通过，覆盖真实 IndexedDB 重建、容量回收、缩略图尺寸、完整图片复用。测试文件放在 test/browser 下，避免普通 VM 套件导入浏览器 API。使用临时 Chromium 131 和 CHROME_EXECUTABLE，首次启动因区域设置无效卡住，指定 en_US.UTF-8 和 en-US 后通过。
+- flutter build web --release --no-pub --no-web-resources-cdn 输出至临时目录。Chromium 在 412 × 844 下通过本机模拟接口打开发布版，六个不同 URI 首次各签名、下载一次。展开搭配、返回衣橱、强制刷新后签名和下载累计各六次，已检查显示结果。未访问线上 OSS、部署或真机测试。

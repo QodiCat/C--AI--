@@ -87,3 +87,10 @@ class WardrobeImageCache {
     }
   }
 }
+
+Future<void> removeCachedWardrobeImage(String key) async {
+  await _cache._onDisk((directory) async {
+    final file = File('${directory.path}/$key.img');
+    if (await file.exists()) await file.delete();
+  });
+}

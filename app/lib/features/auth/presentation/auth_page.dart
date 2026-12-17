@@ -87,7 +87,8 @@ class _AuthPageState extends State<AuthPage> {
               _nickname.text.trim(), _code.text.trim())
           : await _repository.login(_email.text.trim(), _password.text);
       final data = response["data"] as Map<String, dynamic>;
-      await AuthSession.save(data["accessToken"] as String);
+      await AuthSession.save(data["accessToken"] as String,
+          userId: (data["user"] as Map?)?["id"] as String?);
       widget.onAuthenticated();
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
