@@ -14,6 +14,8 @@ void main() {
     {
       'id': 'shirt',
       'name': '白衬衫',
+      'categoryLevel1': '上装',
+      'primaryColor': '白色',
       'managementStatus': 'normal',
       'wearableStatus': 'wearable',
       'originalImageUrl': ''
@@ -36,6 +38,39 @@ void main() {
   http.Response response(dynamic data) =>
       http.Response(jsonEncode({'success': true, 'data': data}), 200,
           headers: {'content-type': 'application/json; charset=utf-8'});
+
+  testWidgets('filter garments and expand results', (tester) async {
+    final client = ApiClient(
+        baseUrl: 'http://localhost',
+        httpClient: MockClient((_) async => response([
+              for (var i = 0; i < 12; i++) {...items[1], 'id': 'pants-$i'},
+              items.first,
+            ])));
+    await tester
+        .pumpWidget(MaterialApp(home: OutfitEditorPage(client: client)));
+    await tester.pumpAndSettle();
+    final field = find.widgetWithText(TextField, '筛选衣物');
+    expect(find.text('白衬衫'), findsNothing);
+    final more = find.text('显示更多（剩余 1 件）');
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('白衬衫'), findsOneWidget);
+    await tester.ensureVisible(field);
+    await tester.enterText(field, '上装 白色');
+    await tester.pumpAndSettle();
+    expect(find.text('白衬衫'), findsOneWidget);
+    expect(find.text('黑裤子'), findsNothing);
+    await tester.enterText(field, '上装 黑色');
+    await tester.pumpAndSettle();
+    expect(find.text('没有匹配的衣物，请换个关键词'), findsOneWidget);
+    await tester.tap(find.byTooltip('清空筛选'));
+    await tester.pumpAndSettle();
+    expect(more, findsOneWidget);
+  });
 
   testWidgets(
       'saved outfits show every garment and missing garment placeholders',
@@ -84,6 +119,9 @@ void main() {
         alignment: 0.5);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('outfit-item-shirt')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, '筛选衣物'), '裤子');
+    tester.testTextInput.hide();
     await tester.pumpAndSettle();
     await Scrollable.ensureVisible(
         tester.element(find.byKey(const ValueKey('outfit-item-pants'))),

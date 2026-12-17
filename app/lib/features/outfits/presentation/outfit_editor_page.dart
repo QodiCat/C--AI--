@@ -28,10 +28,15 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
   late final season =
       TextEditingController(text: widget.outfit?['season'] as String? ?? '');
   late final selected = outfitItemIds(widget.outfit?['itemIds']).toSet();
+  final search = TextEditingController();
+  static const pageSize = 12;
+  int limit = pageSize;
+
   bool saving = false;
   String? error;
   @override
   void dispose() {
+    search.dispose();
     name.dispose();
     scene.dispose();
     style.dispose();
@@ -142,39 +147,84 @@ class _OutfitEditorPageState extends State<OutfitEditorPage> {
                         'originalImageUrl': ''
                       }));
               if (items.isEmpty) return const Text('暂无可穿衣物，请先添加到衣橱。');
-              return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: items.map((item) {
-                    final id = item['id'] as String;
-                    return SizedBox(
-                        width: 130,
-                        child: Card(
-                            color: selected.contains(id)
-                                ? Theme.of(context)
-                                    .colorScheme
-                                    .secondaryContainer
-                                : null,
-                            child: InkWell(
-                                key: ValueKey("outfit-item-$id"),
-                                onTap: saving
-                                    ? null
-                                    : () => setState(() {
-                                          if (!selected.add(id)) {
-                                            selected.remove(id);
-                                          }
-                                        }),
-                                child: Padding(
-                                    padding: const EdgeInsets.all(8),
-                                    child: Column(children: [
-                                      GarmentImage(
-                                          item: item, catalog: catalog),
-                                      Text(item['name'] as String, maxLines: 2),
-                                      Icon(selected.contains(id)
-                                          ? Icons.check_circle
-                                          : Icons.radio_button_unchecked)
-                                    ])))));
-                  }).toList());
+              final terms =
+                  search.text.trim().toLowerCase().split(RegExp(r'\s+'));
+              final matches = items.where((item) {
+                final description = [
+                  item['name'],
+                  item['categoryLevel1'],
+                  item['categoryLevel2'],
+                  item['primaryColor'],
+                  item['secondaryColor'],
+                ].whereType<String>().join(' ').toLowerCase();
+                return terms.every(description.contains);
+              }).toList();
+              return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: search,
+                      enabled: !saving,
+                      onChanged: (_) => setState(() => limit = pageSize),
+                      decoration: InputDecoration(
+                        labelText: '筛选衣物',
+                        hintText: '名称、分类、颜色，空格分隔',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: '清空筛选',
+                                icon: const Icon(Icons.clear),
+                                onPressed: () => setState(() {
+                                  search.clear();
+                                  limit = pageSize;
+                                }),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (matches.isEmpty) const Text('没有匹配的衣物，请换个关键词'),
+                    Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: matches.take(limit).map((item) {
+                          final id = item['id'] as String;
+                          return SizedBox(
+                              width: 130,
+                              child: Card(
+                                  color: selected.contains(id)
+                                      ? Theme.of(context)
+                                          .colorScheme
+                                          .secondaryContainer
+                                      : null,
+                                  child: InkWell(
+                                      key: ValueKey("outfit-item-$id"),
+                                      onTap: saving
+                                          ? null
+                                          : () => setState(() {
+                                                if (!selected.add(id)) {
+                                                  selected.remove(id);
+                                                }
+                                              }),
+                                      child: Padding(
+                                          padding: const EdgeInsets.all(8),
+                                          child: Column(children: [
+                                            GarmentImage(
+                                                item: item, catalog: catalog),
+                                            Text(item['name'] as String,
+                                                maxLines: 2),
+                                            Icon(selected.contains(id)
+                                                ? Icons.check_circle
+                                                : Icons.radio_button_unchecked)
+                                          ])))));
+                        }).toList()),
+                    if (matches.length > limit)
+                      Center(
+                          child: TextButton(
+                        onPressed: () => setState(() => limit += pageSize),
+                        child: Text('显示更多（剩余 ${matches.length - limit} 件）'),
+                      )),
+                  ]);
             }),
         if (error != null)
           Text(error!,
